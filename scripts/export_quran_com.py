@@ -17,6 +17,7 @@ import argparse
 import json
 import re
 import sqlite3
+import unicodedata
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -53,7 +54,7 @@ SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
     10: ("Yunus", "Юнус"),
     11: ("Hud", "Худ"),
     12: ("Yusuf", "Юсуф"),
-    13: ("ökürüv (Kök gürültisi)", "Кёк гурюльтиси"),
+    13: ("Kök gürültisi (Ra'd)", "Кок гурюльтиси (Ра'д)"),
     14: ("İbrahim", "Ибрахим"),
     15: ("Hicr", "Хиджр"),
     16: ("Balqurt", "Балкъурт"),
@@ -80,7 +81,7 @@ SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
     37: ("Saf tizilgenler", "Саф тизильгенлер"),
     38: ("Sad", "Сад"),
     39: ("Zümer (Zümreler)", "Зюмер (Зюмрелер)"),
-    40: ("Mü'min ( Bağışlayıcı)", "Му'мин (Багъышлайыджы)"),
+    40: ("Mü'min (Bağışlayıcı)", "Му'мин (Багъышлайыджы)"),
     41: ("Açıqlanğan (Fussilet)", "Ачыкълангъан (Фуссилет)"),
     42: ("Şura (Meşveret)", "Шура (Мешверет)"),
     43: ("Zuhruf (Ziyynet)", "Зухруф (Зийнет)"),
@@ -89,7 +90,7 @@ SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
     46: ("Ahqaf (Qum töpeleri)", "Ахкъаф (Къум тёпелери)"),
     47: ("Muhammed", "Мухаммед"),
     48: ("Fetih (Ğalebe)", "Фетих (Гъалебе)"),
-    49: ("Ocalar (Hucurat)", "Одалар (Худжурат)"),
+    49: ("Odalar (Hucurat)", "Одалар (Худжурат)"),
     50: ("Qaf", "Къаф"),
     51: ("Savurğanlar", "Савургъанлар"),
     52: ("Tur dağı", "Тур дагъы"),
@@ -121,7 +122,7 @@ SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
     78: ("Büyük haber", "Буюк хабер"),
     79: ("Söküp çıqarğanlar", "Сёкюп чыкъаргъанлар"),
     80: ("Qaş çattı", "Къаш чатты"),
-    81: ("Türüлюв (Küneşniñ dürülüvi)", "Кюнешнинъ дюрюлюви"),
+    81: ("Küneşniñ dürülüvi (Tekvir)", "Кунешнинъ дюрюлюви (Теквир)"),
     82: ("Yarıluv", "Ярылув"),
     83: ("Ölçüde aldatqanlar", "Ольчюде алдаткъанлар"),
     84: ("Parçalanuv", "Парчаланув"),
@@ -156,11 +157,6 @@ SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
     113: ("Felâq (Tan aydınlığı)", "Фелякъ (Танъ айдынлыгъы)"),
     114: ("İnsanlar", "Инсанлар"),
 }
-# Fix clean capitalization on 13, 40, 49, 81
-SURAH_MEANINGS_CRH[13] = ("Kök gürültisi (Ra'd)", "Кок гурюльтиси (Ра'д)")
-SURAH_MEANINGS_CRH[40] = ("Mü'min (Bağışlayıcı)", "Му'мин (Багъышлайыджы)")
-SURAH_MEANINGS_CRH[49] = ("Odalar (Hucurat)", "Одалар (Худжурат)")
-SURAH_MEANINGS_CRH[81] = ("Küneşniñ dürülüvi (Tekvir)", "Кунешнинъ дюрюлюви (Теквир)")
 
 
 def is_list_marker_close(text: str, open_idx: int, close_idx: int) -> bool:
@@ -221,8 +217,13 @@ def split_verse_and_footnotes(
         inner = text[open_idx + 1 : close_idx - 1].strip()
         attached_to_stem = open_idx > 0 and text[open_idx - 1].isalpha()
         word_count = len(inner.split())
+        # Never strip a parenthetical that comprises the entire verse text (e.g. 13:30)
+        # or introduces a mid-verse quote/clause via an immediate colon (e.g. 37:54).
+        rest_outside = text[:open_idx] + text[close_idx:]
+        leaves_no_verse_text = not any(ch.isalpha() for ch in rest_outside)
+        followed_by_mid_colon = close_idx < n and text[close_idx] == ":" and close_idx + 1 < n
 
-        if not attached_to_stem and word_count >= min_footnote_words:
+        if not attached_to_stem and not leaves_no_verse_text and not followed_by_mid_colon and word_count >= min_footnote_words:
             # Extract as structured QUL footnote
             fn_id_str = str(next_fn_id)
             next_fn_id += 1
@@ -230,18 +231,19 @@ def split_verse_and_footnotes(
             fn_clean = inner if inner.endswith((".", "!", "?", "»", '"')) else inner + "."
             footnotes[fn_id_str] = fn_clean
 
-            # Check if a period immediately follows `)` in `(commentary).`
+            # Check if a period or end-of-verse colon immediately follows `)` in `(commentary).` / `(commentary):`
             has_trailing_dot = close_idx < n and text[close_idx] == "."
+            has_trailing_end_colon = close_idx < n and text[close_idx] == ":" and close_idx + 1 == n
             prev_joined = "".join(simple_parts).rstrip()
-            prev_already_ended = prev_joined.endswith((".", "!", "?", "»", '"'))
+            prev_already_ended = prev_joined.endswith((".", "!", "?", "»", '"', ",", ";", ":"))
 
             # Trim trailing space before footnote tag
             if tagged_parts and tagged_parts[-1].endswith(" "):
                 tagged_parts[-1] = tagged_parts[-1].rstrip(" ")
 
-            if has_trailing_dot:
+            if has_trailing_dot or has_trailing_end_colon:
                 close_idx += 1
-                if not prev_already_ended:
+                if has_trailing_dot and not prev_already_ended:
                     if simple_parts and simple_parts[-1].endswith(" "):
                         simple_parts[-1] = simple_parts[-1].rstrip(" ")
                     simple_parts.append(".")
@@ -320,20 +322,24 @@ def load_core_metadata() -> dict[int, dict[str, object]]:
 
 def normalize_display_title(orthoepic_title: str, is_cyrl: bool) -> str:
     """Convert all-caps tajwid header like 'el-FAATİhA' / 'AAL-İ İMRAAN' to clean Title Case."""
+    def _lower_crh(s: str) -> str:
+        if is_cyrl:
+            return s.lower()
+        return s.replace("İ", "i").replace("I", "ı").lower()
+
     def _tc_word(word: str) -> str:
         parts = word.split("-", 1)
         if len(parts) == 2 and parts[0].islower():
             prefix, main = parts[0], parts[1]
             return f"{prefix}-{_tc_word(main)}"
         if len(parts) == 2 and len(parts[1]) == 1:
-            return f"{_tc_word(parts[0])}-{parts[1].lower()}"
+            return f"{_tc_word(parts[0])}-{_lower_crh(parts[1])}"
         if is_cyrl:
             return word[:1].upper() + word[1:].lower()
         first = "İ" if word[:1] == "i" else word[:1].upper()
-        rest = word[1:].replace("İ", "i").replace("I", "ı").lower()
-        return first + rest
+        return first + _lower_crh(word[1:])
 
-    return " ".join(_tc_word(tok) for tok in orthoepic_title.split())
+    return unicodedata.normalize("NFC", " ".join(_tc_word(tok) for tok in orthoepic_title.split()))
 
 
 def build_edition_exports(
@@ -430,7 +436,8 @@ def write_qul_sqlite(db_path: Path, tagged_map: dict[str, dict[str, object]]) ->
             "sura INTEGER NOT NULL, "
             "ayah INTEGER NOT NULL, "
             "ayah_key TEXT PRIMARY KEY, "
-            "text TEXT NOT NULL)"
+            "text TEXT NOT NULL, "
+            "footnotes TEXT NOT NULL DEFAULT '{}')"
         )
         cur.execute(
             "CREATE TABLE foot_notes ("
@@ -440,11 +447,12 @@ def write_qul_sqlite(db_path: Path, tagged_map: dict[str, dict[str, object]]) ->
         )
         for ayah_key, payload in tagged_map.items():
             sura_s, ayah_s = ayah_key.split(":")
-            cur.execute(
-                "INSERT INTO translations (sura, ayah, ayah_key, text) VALUES (?, ?, ?, ?)",
-                (int(sura_s), int(ayah_s), ayah_key, str(payload["t"])),
-            )
             fns = payload.get("f") or {}
+            fns_json = json.dumps(fns, ensure_ascii=False) if isinstance(fns, dict) else "{}"
+            cur.execute(
+                "INSERT INTO translations (sura, ayah, ayah_key, text, footnotes) VALUES (?, ?, ?, ?, ?)",
+                (int(sura_s), int(ayah_s), ayah_key, str(payload["t"]), fns_json),
+            )
             if isinstance(fns, dict):
                 for fn_id, fn_txt in fns.items():
                     cur.execute(
