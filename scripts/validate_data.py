@@ -28,6 +28,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 try:
@@ -238,13 +239,16 @@ def main() -> int:
     assert lang_meta["iso_code"] == "crh" and len(lang_meta["resources"]) == 2
 
     for ch_file, is_cyrl in (("chapters-crh-latn.json", False), ("chapters-crh-cyrl.json", True)):
-        chapters = json.loads((qul_dir / "metadata" / ch_file).read_text(encoding="utf-8"))
+        raw_ch = (qul_dir / "metadata" / ch_file).read_text(encoding="utf-8")
+        assert not any(unicodedata.category(c) == "Mn" for c in raw_ch), f"Combining mark found in {ch_file}"
+        chapters = json.loads(raw_ch)
         assert len(chapters) == 114
         for idx, ch in enumerate(chapters, 1):
             assert ch["id"] == idx and ch["verses_count"] == core_specs[idx]["total"]
             if not is_cyrl:
                 assert not CYRILLIC_RE.search(json.dumps(ch, ensure_ascii=False)), f"Cyrillic in {ch_file} surah {idx}"
 
+    expected_fn_count = 1440
     for slug, is_cyrl in (("crh-dizen-qurtnezir-latn", False), ("crh-dizen-qurtnezir-cyrl", True)):
         sdir = qul_dir / slug
         simple = json.loads((sdir / "simple.json").read_text(encoding="utf-8"))
@@ -263,6 +267,10 @@ def main() -> int:
             ttxt = t_obj["t"]
             fdict = t_obj.get("f", {})
             assert stxt and ttxt and inline[k], f"Empty export value at {slug} {k}"
+            assert any(ch.isalpha() for ch in stxt), f"Non-alphabetic verse text at {slug} {k}: {stxt!r}"
+            assert stxt[0] not in ".,;:!?", f"Leading punctuation at {slug} {k}: {stxt[:60]!r}"
+            assert ",." not in stxt and ".:" not in stxt, f"Punctuation collision at {slug} {k}: {stxt[:80]!r}"
+            assert not any(unicodedata.category(c) == "Mn" for c in stxt), f"Combining mark in {slug} {k}"
             assert "<sup" not in stxt, f"Tag leaked into simple.json at {slug} {k}"
             tag_ids = [m.group(1) for m in SUP_TAG_RE.finditer(ttxt)]
             assert tag_ids == list(fdict.keys()), f"Footnote ID mismatch at {slug} {k}: {tag_ids} != {list(fdict.keys())}"
@@ -283,7 +291,7 @@ def main() -> int:
             covered_grouped.extend(u["ayah_keys"])
         assert covered_grouped == expected_ayah_keys, f"{slug}/grouped-verses.json does not cover 6,236 ayahs cleanly"
         assert grouped["grouped_ranges_count"] == 325
-        assert fn_count == grouped["total_footnotes_count"] == 1442
+        assert fn_count == grouped["total_footnotes_count"] == expected_fn_count
 
     # Test on-demand SQLite export into a temporary directory
     with tempfile.TemporaryDirectory() as tmpd:
@@ -300,12 +308,16 @@ def main() -> int:
             try:
                 v_rows = conn.execute("SELECT COUNT(*) FROM translations").fetchone()[0]
                 f_rows = conn.execute("SELECT COUNT(*) FROM foot_notes").fetchone()[0]
+                non_empty_fn_json = conn.execute(
+                    "SELECT COUNT(*) FROM translations WHERE footnotes != '{}'"
+                ).fetchone()[0]
                 assert v_rows == 6236, f"{slug}.sqlite translations rows {v_rows} != 6236"
-                assert f_rows == 1442, f"{slug}.sqlite foot_notes rows {f_rows} != 1442"
+                assert f_rows == expected_fn_count, f"{slug}.sqlite foot_notes rows {f_rows} != {expected_fn_count}"
+                assert non_empty_fn_json > 0, f"{slug}.sqlite translations.footnotes column is empty"
             finally:
                 conn.close()
 
-    print("  ✅ Tarteel QUL / Quran.com JSON + SQLite exports (6,236 verses, 1,442 footnotes, 325 grouped ranges) verified.")
+    print(f"  ✅ Tarteel QUL / Quran.com JSON + SQLite exports (6,236 verses, {expected_fn_count:,} footnotes, 325 grouped ranges) verified.")
     print("🎉 ALL VALIDATION GATES PASSED WITH ZERO DEFECTS!")
     return 0
 
