@@ -68,9 +68,6 @@ python3 scripts/export_quran_com.py
 
 # 4. Validate all 114 Surahs, 6,236 verses, CID coverage, orthography, parentheses & QUL exports
 python3 scripts/validate_data.py
-
-# 5. Validate Concept ID (CID) mappings against Arabic core
-node scripts/validate_mapping.js
 ```
 
 ## **Credits**
