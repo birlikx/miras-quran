@@ -8,7 +8,7 @@ Adding **Crimean Tatar (`crh`)** requires two coordinated upstream tracks:
 
 | Track | Target Repository / Portal | Scope | Prepared Assets in `exports/quran-com/` |
 | :--- | :--- | :--- | :--- |
-| **Track 1: Translation, Footnotes, Grouped Ayahs & Chapter Names** | `TarteelAI/quranic-universal-library` (`qul.tarteel.ai`) | Register ISO 639-3 `crh` (`Qırımtatarca`), onboard 114 localized Surah names, and import `crh-dizen-qurtnezir-latn` + `crh-dizen-qurtnezir-cyrl` (`6,236` ayahs, `1,442` structured footnotes, `325` grouped ayah ranges) | `metadata/language-crh.json`<br>`metadata/chapters-crh-latn.json`<br>`metadata/chapters-crh-cyrl.json`<br>`crh-dizen-qurtnezir-latn/*.json`<br>`crh-dizen-qurtnezir-cyrl/*.json`<br>`--sqlite` QUL `.sqlite` builds |
+| **Track 1: Translation, Footnotes, Grouped Ayahs & Chapter Names** | `TarteelAI/quranic-universal-library` (`qul.tarteel.ai`) | Register ISO 639-3 `crh` (`Qırımtatarca`), onboard 114 localized Surah names, and import `crh-dizen-qurtnezir-latn` + `crh-dizen-qurtnezir-cyrl` (`6,236` ayahs, `1,440` structured footnotes, `325` grouped ayah ranges) | `metadata/language-crh.json`<br>`metadata/chapters-crh-latn.json`<br>`metadata/chapters-crh-cyrl.json`<br>`crh-dizen-qurtnezir-latn/*.json`<br>`crh-dizen-qurtnezir-cyrl/*.json`<br>`--sqlite` QUL `.sqlite` builds |
 | **Track 2: Quran.com Content Sync & Optional UI Locale** | `feedback.quran.com` & `quran/quran.com-frontend-next` | Sync QUL translation IDs to Quran.com production API v4 (`es_analyzer_default: "turkish"`), enable translation picker under `Crimean Tatar (Qırımtatarca)`, and optionally onboard `crh` UI strings in Lokalise / `i18n.json` | Copy-pasteable submission payloads below |
 
 ---
@@ -49,10 +49,10 @@ python3 scripts/validate_data.py
 | `metadata/chapters-crh-latn.json` | 114 Surah names (`el-Faatiha`..`en-Naas`), Crimean Tatar translated meanings (`Açış`..`İnsanlar`), revelation places (`Mekke`/`Medine`), verse counts, and Dizen-Qurtnezir surah introductions | `114` chapters |
 | `metadata/chapters-crh-cyrl.json` | Cyrillic counterpart of the 114 Surah metadata (`эль-Фаатиһа`..`эн-Наас`, `Ачыш`..`Инсанлар`, `Мекке`/`Медине`) | `114` chapters |
 | `crh-dizen-qurtnezir-{latn,cyrl}/simple.json` | Flat `{"S:V": "verse translation"}` map with long parenthetical *izaat* commentaries stripped cleanly (preserving short `<= 6`-word inline lexical clarifications) | `6,236` keys |
-| `crh-dizen-qurtnezir-{latn,cyrl}/translation-with-footnote-tags.json` | Canonical QUL footnote schema: `{"S:V": {"t": "...<sup foot_note=\"10001\">1</sup>", "f": {"10001": "..."}}}` extracting all standalone `>= 7`-word *izaat* commentaries into structured footnotes | `6,236` keys, `1,442` footnotes |
+| `crh-dizen-qurtnezir-{latn,cyrl}/translation-with-footnote-tags.json` | Canonical QUL footnote schema: `{"S:V": {"t": "...<sup foot_note=\"10001\">1</sup>", "f": {"10001": "..."}}}` extracting all standalone `>= 7`-word *izaat* commentaries into structured footnotes | `6,236` keys, `1,440` footnotes |
 | `crh-dizen-qurtnezir-{latn,cyrl}/translation-with-inline-footnote.json` | QUL inline-bracket schema (`Text [[Footnote]]`) | `6,236` keys |
 | `crh-dizen-qurtnezir-{latn,cyrl}/grouped-verses.json` | Explicit range mapping for all `5,677` translation units (`5,352` single ayahs + `325` author-merged multi-ayah blocks covering `884` ayahs, e.g. `2:40-41`, `85:1-7`, `114:1-6`) so QUL/Quran.com renders combined ayah cards natively rather than showing placeholder cross-references | `5,677` units (`325` grouped ranges = `6,236` ayahs) |
-| `--sqlite` (`crh-dizen-qurtnezir-{latn,cyrl}.sqlite`) | Ready-to-import QUL SQLite database with `translations(sura, ayah, ayah_key, text)` and `foot_notes(id, ayah_key, text)` tables | `6,236` rows + `1,442` footnotes |
+| `--sqlite` (`crh-dizen-qurtnezir-{latn,cyrl}.sqlite`) | Ready-to-import QUL SQLite database with `translations(sura, ayah, ayah_key, text, footnotes)` and `foot_notes(id, ayah_key, text)` tables | `6,236` rows + `1,440` footnotes |
 
 > **Grouped-Verse Handling Note**: In the 2005 Simferopol edition, Dizen & Qurtnezir translated `325` multi-ayah passages syntactically as single combined sentences (for instance, Surah 114 *en-Naas* is printed as `1-6.` because Crimean Tatar left-branching SOV syntax places the main verb `sığınırım!` at the end of `114:1` while `114:6` sits at the beginning of the clause).
 > - If importing into QUL's **grouped-ayah / range** pipeline, use `grouped-verses.json` so Quran.com groups `114:1-6` into one card.
@@ -97,11 +97,11 @@ Repository path: `https://github.com/tseyt/miras-quran/tree/main/exports/quran-c
    - `exports/quran-com/metadata/chapters-crh-cyrl.json`
 2. **Latin Script Edition (`crh-dizen-qurtnezir-latn`)**:
    - `simple.json` (6,236/6,236 verses, zero commentary bloat, zero Cyrillic character leakage)
-   - `translation-with-footnote-tags.json` (6,236 verses + 1,442 structured `<sup foot_note="id">n</sup>` footnotes extracted from the edition's parenthetical *izaat* commentary)
+   - `translation-with-footnote-tags.json` (6,236 verses + 1,440 structured `<sup foot_note="id">n</sup>` footnotes extracted from the edition's parenthetical *izaat* commentary)
    - `translation-with-inline-footnote.json` (`[[Footnote]]` format)
    - `grouped-verses.json` (explicit range mapping for all 325 author-merged multi-ayah blocks, e.g. `2:40-41`, `114:1-6`)
 3. **Cyrillic Script Edition (`crh-dizen-qurtnezir-cyrl`)**:
-   - `simple.json`, `translation-with-footnote-tags.json`, `translation-with-inline-footnote.json`, `grouped-verses.json` (6,236 verses, 1,442 footnotes, pure Unicode Cyrillic with all 2005 PDF OCR/homoglyph artifacts cleaned)
+   - `simple.json`, `translation-with-footnote-tags.json`, `translation-with-inline-footnote.json`, `grouped-verses.json` (6,236 verses, 1,440 footnotes, pure Unicode Cyrillic with all 2005 PDF OCR/homoglyph artifacts cleaned)
 4. **QUL SQLite Builds**:
    - Reproducible via `python3 scripts/export_quran_com.py --sqlite <dir>` (`translations` + `foot_notes` tables).
 
@@ -127,7 +127,7 @@ Please add **Crimean Tatar (`crh` / `Qırımtatarca`)** to Quran.com's supported
 
 - **Translation**: *Qur'an-ı Kerim ve izaatlı manası* by **Sait Dizen & Zakir Qurtnezir** (2nd ed., Simferopol, 2005), officially approved by the Religious Administration of Muslims of Crimea (*Qırım Musulmanları Diniy İdaresi*, Decision `15/10/2004`).
 - **Scripts Provided**: Both Official Crimean Tatar Latin (`crh-Latn`) and Cyrillic (`crh-Cyrl`), similar to Quran.com's dual-script Uzbek (`uz`) support.
-- **Upstream QUL Package**: All 6,236 verses, 1,442 structured `<sup foot_note>` commentaries, 325 grouped ayah ranges, and all 114 localized Crimean Tatar Surah names/meanings are validated and ready in QUL format at:
+- **Upstream QUL Package**: All 6,236 verses, 1,440 structured `<sup foot_note>` commentaries, 325 grouped ayah ranges, and all 114 localized Crimean Tatar Surah names/meanings are validated and ready in QUL format at:
   https://github.com/tseyt/miras-quran/tree/main/exports/quran-com
 - **Upstream QUL Issue**: <paste TarteelAI/quranic-universal-library issue URL here>
 ```
