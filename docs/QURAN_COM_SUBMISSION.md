@@ -104,10 +104,13 @@ Repository path: `https://github.com/tseyt/miras-quran/tree/main/exports/quran-c
    - `simple.json`, `translation-with-footnote-tags.json`, `translation-with-inline-footnote.json`, `grouped-verses.json` (6,236 verses, 1,440 footnotes, pure Unicode Cyrillic with all 2005 PDF OCR/homoglyph artifacts cleaned)
 4. **QUL SQLite Builds**:
    - Reproducible via `python3 scripts/export_quran_com.py --sqlite <dir>` (`translations` + `foot_notes` tables).
+5. **Crimean Tatar Transliteration & Orthography Tooling**:
+   - Deterministic Quran pipeline ruleset: `https://github.com/tseyt/miras-quran/blob/main/scripts/crh_orthography.py`
+   - Companion open-source Crimean Tatar Cyrillic ↔ Latin converter: `https://github.com/tseyt/crh-translit` (live demo: `https://tseyt.github.io/crh-translit`)
 
 ### 4. Quality & Integrity Checks Passed
 - `114/114` Surahs and `6,236/6,236` sequential verses verified against Uthmani Hafs numbering.
-- `0` unbalanced parentheses, `0` mixed-script homoglyphs, and `100%` footnote tag-to-dictionary referential integrity verified by `scripts/validate_data.py`.
+- `0` unbalanced parentheses, `0` mixed-script homoglyphs, `0` stray Unicode combining marks, and `100%` footnote tag-to-dictionary referential integrity verified in CI by `scripts/validate_data.py`.
 
 Please let us know if you prefer a direct PR or QUL CMS upload, or if you would like Latin (`crh-Latn`) as the primary `crh` translation and Cyrillic (`crh-Cyrl`) as a second `crh` translation option (similar to Uzbek/Kazakh dual-script offerings on Quran.com). Jazakumullahu khayran!
 ```
