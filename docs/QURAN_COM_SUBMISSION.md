@@ -64,55 +64,39 @@ python3 scripts/validate_data.py
 
 ### A. GitHub Issue for `TarteelAI/quranic-universal-library`
 
-Open a new issue at `https://github.com/TarteelAI/quranic-universal-library/issues/new` with the following title and body:
+Open a new issue at `https://github.com/TarteelAI/quranic-universal-library/issues/new`:
 
 **Title:**
-`[New Language & Translation] Add Crimean Tatar (crh — Latn & Cyrl): Sait Dizen & Zakir Qurtnezir (Muftiyat of Crimea, 2005)`
+`[New Language & Translation] Crimean Tatar (crh — Latn & Cyrl): Dizen & Qurtnezir (2005)`
 
 **Body:**
 ```markdown
-Assalamu alaikum wa rahmatullahi wa barakatuh,
+Assalamu alaikum,
 
-We have prepared a fully validated, dual-script QUL import package to add **Crimean Tatar (`ISO 639-3: crh` / `Qırımtatarca`)**—a UNESCO-listed severely endangered Turkic language—to the Quranic Universal Library (QUL) and downstream to Quran.com.
+We have a CI-validated, dual-script QUL package ready to onboard **Crimean Tatar (`ISO 639-3: crh` / `Qırımtatarca`)**—a UNESCO severely endangered Turkic language—into QUL and Quran.com.
 
-### 1. Source & Institutional Authorization
-- **Book Title**: *Qur'an-ı Kerim ve izaatlı manası* (*Къур'ан-ы Керим ве изаатлы манасы*)
-- **Translators**: **Sait Dizen & Zakir Qurtnezir**
-- **Edition**: 2nd revised edition, Simferopol (Aqmescit), 2005 (564 pages)
-- **Official Approval**: Published by the **Religious Administration of Muslims of Crimea (*Qırım Musulmanları Diniy İdaresi* / Muftiyat)** pursuant to **Decision `15/10/2004`**, with preface by **Mufti Emirali Ablayev**.
+### Source & Provenance
+- **Edition**: *Qur'an-ı Kerim ve izaatlı manası* by **Sait Dizen & Zakir Qurtnezir** (2nd ed., Simferopol, 2005)
+- **Approval**: **Muftiyat of Crimea (*Qırım Musulmanları Diniy İdaresi*)**, Decision `15/10/2004` (preface by Mufti Emirali Ablayev); prepared alongside the 1993 Ankara TDV *Açıklamalı Meal*
+- **Language Metadata**: `iso_code: "crh"`, `native_name: "Qırımtatarca"`, `direction: "ltr"`, `es_analyzer_default: "turkish"`
 
-### 2. Language Metadata (`crh`)
-- **ISO 639-3**: `crh` (`crh-Latn` primary official alphabet, `crh-Cyrl` 2005 print Cyrillic)
-- **English Name**: `Crimean Tatar`
-- **Native Name**: `Qırımtatarca` (`Къырымтатарджа`)
-- **Direction**: `ltr`
-- **Recommended Elasticsearch Analyzer**: `turkish`
+### Ready-to-Import QUL Assets
+Package: https://github.com/tseyt/miras-quran/tree/main/exports/quran-com
 
-### 3. Validated QUL Assets Ready for Import
-Repository path: `https://github.com/tseyt/miras-quran/tree/main/exports/quran-com`
+- **Metadata**: `metadata/language-crh.json`, `metadata/chapters-crh-{latn,cyrl}.json` (`114` localized surah names, meanings, and introductions)
+- **Dual-Script Editions** (`crh-dizen-qurtnezir-latn` & `crh-dizen-qurtnezir-cyrl`):
+  - `simple.json` — `6,236/6,236` ayahs
+  - `translation-with-footnote-tags.json` — `6,236` ayahs + `1,440` `<sup foot_note>` footnotes
+  - `translation-with-inline-footnote.json` — `[[Footnote]]` format
+  - `grouped-verses.json` — `5,677` units (`325` author-merged multi-ayah blocks, e.g. `2:40-41`, `114:1-6`)
+- **QUL SQLite**: reproducible via `python3 scripts/export_quran_com.py --sqlite <dir>` (`translations` + `foot_notes`)
+- **Transliteration Tooling**: deterministic Quran pipeline (`scripts/crh_orthography.py`) and companion open-source CRH Cyrillic ↔ Latin converter (https://github.com/tseyt/crh-translit | https://tseyt.github.io/crh-translit)
 
-1. **Language & 114 Localized Chapter Names (`Latn` & `Cyrl`)**:
-   - `exports/quran-com/metadata/language-crh.json`
-   - `exports/quran-com/metadata/chapters-crh-latn.json` (114 surah names, Crimean Tatar translated meanings, revelation places, and surah introductions)
-   - `exports/quran-com/metadata/chapters-crh-cyrl.json`
-2. **Latin Script Edition (`crh-dizen-qurtnezir-latn`)**:
-   - `simple.json` (6,236/6,236 verses, zero commentary bloat, zero Cyrillic character leakage)
-   - `translation-with-footnote-tags.json` (6,236 verses + 1,440 structured `<sup foot_note="id">n</sup>` footnotes extracted from the edition's parenthetical *izaat* commentary)
-   - `translation-with-inline-footnote.json` (`[[Footnote]]` format)
-   - `grouped-verses.json` (explicit range mapping for all 325 author-merged multi-ayah blocks, e.g. `2:40-41`, `114:1-6`)
-3. **Cyrillic Script Edition (`crh-dizen-qurtnezir-cyrl`)**:
-   - `simple.json`, `translation-with-footnote-tags.json`, `translation-with-inline-footnote.json`, `grouped-verses.json` (6,236 verses, 1,440 footnotes, pure Unicode Cyrillic with all 2005 PDF OCR/homoglyph artifacts cleaned)
-4. **QUL SQLite Builds**:
-   - Reproducible via `python3 scripts/export_quran_com.py --sqlite <dir>` (`translations` + `foot_notes` tables).
-5. **Crimean Tatar Transliteration & Orthography Tooling**:
-   - Deterministic Quran pipeline ruleset: `https://github.com/tseyt/miras-quran/blob/main/scripts/crh_orthography.py`
-   - Companion open-source Crimean Tatar Cyrillic ↔ Latin converter: `https://github.com/tseyt/crh-translit` (live demo: `https://tseyt.github.io/crh-translit`)
+### Grouped-Verse Note & CI Verification
+- **Grouped ayahs**: Recommend importing `grouped-verses.json` for native range rendering (`114:1-6`); `--repeat-merged` is also available if importing flat so single-verse links stay self-contained.
+- **Verified in CI** (`scripts/validate_data.py`): `114/114` Surahs, `6,236/6,236` Hafs ayahs, `100%` footnote tag integrity, `0` unbalanced parentheses, `0` mixed-script homoglyphs, `0` stray Unicode combining marks.
 
-### 4. Quality & Integrity Checks Passed
-- `114/114` Surahs and `6,236/6,236` sequential verses verified against Uthmani Hafs numbering.
-- `0` unbalanced parentheses, `0` mixed-script homoglyphs, `0` stray Unicode combining marks, and `100%` footnote tag-to-dictionary referential integrity verified in CI by `scripts/validate_data.py`.
-
-Please let us know if you prefer a direct PR or QUL CMS upload, or if you would like Latin (`crh-Latn`) as the primary `crh` translation and Cyrillic (`crh-Cyrl`) as a second `crh` translation option (similar to Uzbek/Kazakh dual-script offerings on Quran.com). Jazakumullahu khayran!
+Would you prefer a PR, QUL CMS upload, or SQLite files—and should `crh-Latn` and `crh-Cyrl` be listed as two translations under `crh` (like Uzbek/Kazakh)? Jazakumullahu khayran.
 ```
 
 ---
@@ -122,24 +106,34 @@ Please let us know if you prefer a direct PR or QUL CMS upload, or if you would 
 Once the QUL issue URL is created, post at `https://feedback.quran.com` (Category: **Translations / New Language Request**):
 
 **Title:**
-`Add Crimean Tatar (Qırımtatarca, ISO: crh) Translation — Sait Dizen & Zakir Qurtnezir (Muftiyat of Crimea)`
+`Add Crimean Tatar (crh / Qırımtatarca) — Dizen & Qurtnezir (Muftiyat of Crimea)`
 
 **Body:**
 ```markdown
-Please add **Crimean Tatar (`crh` / `Qırımtatarca`)** to Quran.com's supported translation languages!
+Assalamu alaikum,
 
-- **Translation**: *Qur'an-ı Kerim ve izaatlı manası* by **Sait Dizen & Zakir Qurtnezir** (2nd ed., Simferopol, 2005), officially approved by the Religious Administration of Muslims of Crimea (*Qırım Musulmanları Diniy İdaresi*, Decision `15/10/2004`).
-- **Scripts Provided**: Both Official Crimean Tatar Latin (`crh-Latn`) and Cyrillic (`crh-Cyrl`), similar to Quran.com's dual-script Uzbek (`uz`) support.
-- **Upstream QUL Package**: All 6,236 verses, 1,440 structured `<sup foot_note>` commentaries, 325 grouped ayah ranges, and all 114 localized Crimean Tatar Surah names/meanings are validated and ready in QUL format at:
-  https://github.com/tseyt/miras-quran/tree/main/exports/quran-com
-- **Upstream QUL Issue**: <paste TarteelAI/quranic-universal-library issue URL here>
+Please add **Crimean Tatar (`crh` / `Qırımtatarca`)** to Quran.com so Crimean Tatar readers worldwide can read and share surah/verse links in their mother tongue (and side-by-side with Turkish/English).
+
+- **Edition**: *Qur'an-ı Kerim ve izaatlı manası* — Sait Dizen & Zakir Qurtnezir (Simferopol, 2005; Muftiyat of Crimea Decision `15/10/2004`)
+- **Scripts**: Both official Latin (`crh-Latn`) and Cyrillic (`crh-Cyrl`), matching Quran.com's dual-script Uzbek support
+- **Validated QUL Package** (`6,236` ayahs, `1,440` footnotes, `325` grouped ranges, `114` surah names): https://github.com/tseyt/miras-quran/tree/main/exports/quran-com
+- **Upstream QUL Issue**: <paste QUL issue URL>
 ```
 
 ---
 
 ### C. Optional UI Locale Onboarding (`quran/quran.com-frontend-next`)
 
-Note that Quran.com allows **translations** in a new language (`crh`) immediately via API v4 without requiring full UI localization of `quran.com-frontend-next`. If you also wish to contribute a full Crimean Tatar website UI localization:
+*(Not required for `crh` translations to appear on Quran.com—only needed if also localizing the website UI.)*
 
-1. Open an issue in `https://github.com/quran/quran.com-frontend-next/issues` requesting `"crh"` (`Qırımtatarca`, `ltr`) to be added to Quran.Foundation's **Lokalise** project and `i18n.json` (`locales` array + `LOCALE_NAME` in `src/utils/locale.ts`).
-2. Leverage `src/data/glossary/crh-quranic-glossary.json` and `exports/quran-com/metadata/chapters-crh-latn.json` for consistent Quranic UI terminology (`Sure`, `Ayet`, `Cüz`, `Tercime`, `Tefsir`, ` İzaat`).
+**Title:**
+`[i18n] Add Crimean Tatar (crh — Qırımtatarca) UI locale`
+
+**Body:**
+```markdown
+Assalamu alaikum,
+
+Alongside our QUL submission for the Crimean Tatar (`crh`) Quran translation (<paste QUL issue URL>), please add **`crh` (`Qırımtatarca`, `ltr`)** to Lokalise and `i18n.json` (`locales` / `src/utils/locale.ts`).
+
+Localized chapter names (`exports/quran-com/metadata/chapters-crh-latn.json`) and a 495-term Quranic glossary (`src/data/glossary/crh-quranic-glossary.json`) are already prepared at https://github.com/tseyt/miras-quran (with companion script tooling at https://github.com/tseyt/crh-translit).
+```
