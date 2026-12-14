@@ -19,8 +19,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Install PyYAML
         run: pip install pyyaml
+
+      - name: Run unit tests
+        run: npm test
 
       - name: Validate data integrity and QUL / Quran.com exports
         run: python3 scripts/validate_data.py
