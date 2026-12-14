@@ -23,6 +23,7 @@ export default function TranslationSelector({ langCode, selectedAuthors, onToggl
                     const isSelected = selectedAuthors.includes(trans.id);
                     return (
                         <button
+                            type="button"
                             key={trans.id}
                             onClick={(e) => {
                                 e.stopPropagation();

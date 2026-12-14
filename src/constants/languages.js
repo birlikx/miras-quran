@@ -3,13 +3,13 @@ export const LANGUAGES = {
         name: 'Arabic',
         label: 'AR',
         themeKey: 'arabic',
-        isCore: true
+        isCore: true,
     },
     'ar-lat': {
         name: 'Transliteration',
         label: 'LAT',
         themeKey: 'translit',
-        isCore: true
+        isCore: true,
     },
     'en': {
         name: 'English',
@@ -17,7 +17,7 @@ export const LANGUAGES = {
         themeKey: 'english',
         translations: [
             { id: 'haleem', author: 'Abdel Haleem' },
-        ]
+        ],
     },
     'tr': {
         name: 'Turkish',
@@ -25,40 +25,42 @@ export const LANGUAGES = {
         themeKey: 'turkish',
         translations: [
             { id: 'elmalili', author: 'Elmalılı Hamdi Yazır' },
-            { id: 'diyanet', author: 'Diyanet İşleri Başkanlığı' }
-        ]
+            { id: 'diyanet', author: 'Diyanet İşleri Başkanlığı' },
+        ],
     },
     'crh': {
         name: 'Crimean Tatar',
         label: 'CRH',
         themeKey: 'crh',
-        hasScriptToggle: true,
+        scriptSource: 'latin',
         translations: [
-            { id: 'dizen-qurtnezir', author: 'Sait Dizen & Zakir Qurtnezir' }
-        ]
+            { id: 'dizen-qurtnezir', author: 'Sait Dizen & Zakir Qurtnezir' },
+        ],
     },
     'ru': {
         name: 'Russian',
         label: 'RU',
         themeKey: 'russian',
+        scriptSource: 'cyrillic',
         translations: [
-            { id: 'kuliev', author: 'Elmir Kuliev' }
-        ]
+            { id: 'kuliev', author: 'Elmir Kuliev' },
+        ],
     },
     'ua': {
         name: 'Ukrainian',
         label: 'UA',
         themeKey: 'ukrainian',
+        scriptSource: 'cyrillic',
         translations: [
-            { id: 'yakubovych', author: 'Mykhaylo Yakubovych' }
-        ]
-    }
+            { id: 'yakubovych', author: 'Mykhaylo Yakubovych' },
+        ],
+    },
 };
 
-export const DEFAULT_AUTHORS = {
-    'en': ['haleem'],
-    'crh': ['dizen-qurtnezir'],
-    'tr': ['elmalili'],
-    'ru': ['kuliev'],
-    'ua': ['yakubovych']
-};
+export const DEFAULT_ACTIVE_LANGUAGES = ['ar', 'ar-lat', 'en', 'tr', 'crh'];
+
+export const DEFAULT_AUTHORS = Object.fromEntries(
+    Object.entries(LANGUAGES)
+        .filter(([, lang]) => !lang.isCore && lang.translations?.length)
+        .map(([code, lang]) => [code, [lang.translations[0].id]])
+);

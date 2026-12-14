@@ -1,65 +1,76 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Header from './components/Header';
 import Controls from './components/Controls';
 import VerseCard from './components/VerseCard';
 import SurahSelector from './components/SurahSelector';
 import Footer from './components/Footer';
-import { SURAH_LIST, QURAN_CONTENT, loadTranslations } from './data/quranData';
-import { LANGUAGES, DEFAULT_AUTHORS } from './constants/languages';
+import { SURAH_LIST, loadCoreSurah, loadTranslations } from './data/quranData';
+import { DEFAULT_ACTIVE_LANGUAGES, DEFAULT_AUTHORS } from './constants/languages';
+import { getFluidMetrics } from './constants/theme';
 import translationAvailability from './data/translationAvailability.json';
 
+const EMPTY_SEGMENT = { verseId: null, cid: null };
+
 function App() {
-    const [activeSegment, setActiveSegment] = useState({ verseId: null, cid: null });
+    const [activeSegment, setActiveSegment] = useState(EMPTY_SEGMENT);
     const [isDarkMode, setIsDarkMode] = useState(true);
     const [activeSurahId, setActiveSurahId] = useState(1);
-    const [showControls, setShowControls] = useState(true); // Default to true as it is inline now
+    const [showControls, setShowControls] = useState(true);
     const [baseFontSize, setBaseFontSize] = useState(20);
-    const [spacingUnit, setSpacingUnit] = useState(1);
     const [isLatin, setIsLatin] = useState(true);
 
     // Modular Translation State
-    const [activeLanguages, setActiveLanguages] = useState(new Set(['ar', 'ar-lat', 'en', 'tr', 'crh']));
+    const [activeLanguages, setActiveLanguages] = useState(() => new Set(DEFAULT_ACTIVE_LANGUAGES));
     const [selectedAuthors, setSelectedAuthors] = useState(DEFAULT_AUTHORS);
+    const [verses, setVerses] = useState([]);
     const [loadedTranslations, setLoadedTranslations] = useState({});
 
-    // Derived availability for current surah
-    const availableTranslations = useMemo(() => {
-        return translationAvailability[String(activeSurahId)] || [];
-    }, [activeSurahId]);
+    // Derived availability & typography metrics
+    const availableTranslations = useMemo(
+        () => translationAvailability[String(activeSurahId)] || [],
+        [activeSurahId]
+    );
+    const metrics = useMemo(() => getFluidMetrics(baseFontSize), [baseFontSize]);
 
     useEffect(() => {
-        if (isDarkMode) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
+        document.documentElement.classList.toggle('dark', isDarkMode);
     }, [isDarkMode]);
 
-    // Load translations when surah or active languages/authors change
+    // Lazily load core Arabic + transliteration when surah changes
     useEffect(() => {
         let cancelled = false;
-        const fetchTranslations = async () => {
-            const trans = await loadTranslations(activeSurahId, Array.from(activeLanguages), selectedAuthors);
+        setActiveSegment(EMPTY_SEGMENT);
+
+        loadCoreSurah(activeSurahId).then((loadedVerses) => {
             if (!cancelled) {
-                setLoadedTranslations(trans);
+                setVerses(loadedVerses);
             }
+        });
+
+        return () => {
+            cancelled = true;
         };
-        fetchTranslations();
+    }, [activeSurahId]);
+
+    // Lazily load selected translations when surah or active languages/authors change
+    useEffect(() => {
+        let cancelled = false;
+
+        loadTranslations(activeSurahId, Array.from(activeLanguages), selectedAuthors).then(
+            (trans) => {
+                if (!cancelled) {
+                    setLoadedTranslations(trans);
+                }
+            }
+        );
+
         return () => {
             cancelled = true;
         };
     }, [activeSurahId, activeLanguages, selectedAuthors]);
 
-    const activeSurah = useMemo(() =>
-        SURAH_LIST.find(s => s.id === activeSurahId),
-        [activeSurahId]);
-
-    const verses = useMemo(() => {
-        return QURAN_CONTENT[activeSurahId] || [];
-    }, [activeSurahId]);
-
-    const toggleLanguage = (langCode) => {
-        setActiveLanguages(prev => {
+    const toggleLanguage = useCallback((langCode) => {
+        setActiveLanguages((prev) => {
             const next = new Set(prev);
             if (next.has(langCode)) {
                 if (next.size > 1) next.delete(langCode);
@@ -68,28 +79,29 @@ function App() {
             }
             return next;
         });
-    };
+    }, []);
 
-    const toggleAuthor = (langCode, authorId) => {
-        setSelectedAuthors(prev => {
+    const toggleAuthor = useCallback((langCode, authorId) => {
+        setSelectedAuthors((prev) => {
             const current = prev[langCode] || [];
-            let next;
             if (current.includes(authorId)) {
-                // Remove, but keep at least one
-                if (current.length > 1) {
-                    next = current.filter(id => id !== authorId);
-                } else {
-                    next = current;
-                }
-            } else {
-                next = [...current, authorId];
+                if (current.length <= 1) return prev;
+                return { ...prev, [langCode]: current.filter((id) => id !== authorId) };
             }
-            return { ...prev, [langCode]: next };
+            return { ...prev, [langCode]: [...current, authorId] };
         });
-    };
+    }, []);
+
+    const handleHoverSegment = useCallback((verseId, cid) => {
+        if (cid !== 0) setActiveSegment({ verseId, cid });
+    }, []);
+
+    const handleLeaveSegment = useCallback(() => {
+        setActiveSegment(EMPTY_SEGMENT);
+    }, []);
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-300 poly-grid">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
             <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
                 <Header
                     showControls={showControls}
@@ -113,8 +125,6 @@ function App() {
                         toggleAuthor={toggleAuthor}
                         baseFontSize={baseFontSize}
                         setBaseFontSize={setBaseFontSize}
-                        spacingUnit={spacingUnit}
-                        setSpacingUnit={setSpacingUnit}
                         isLatin={isLatin}
                         setIsLatin={setIsLatin}
                         availableTranslations={availableTranslations}
@@ -124,23 +134,23 @@ function App() {
 
             <main
                 className="container mx-auto px-4 py-4 min-h-screen transition-all duration-300"
-                style={{ maxWidth: `${Math.max(896, 1200 + (baseFontSize - 14) * 35)}px` }}
+                style={{ maxWidth: `${metrics.maxWidth}px` }}
             >
                 <div
                     className="flex flex-col pb-4"
-                    style={{ gap: `${Math.max(0, (baseFontSize - 14) * 2.0) * spacingUnit}px` }}
+                    style={{ gap: `${metrics.verseListGap}px` }}
                 >
-                    {verses.map(v => (
+                    {verses.map((v) => (
                         <VerseCard
                             key={v.id}
                             verse={v}
-                            activeSegment={activeSegment}
-                            setActiveSegment={setActiveSegment}
+                            activeCid={activeSegment.verseId === v.id ? activeSegment.cid : null}
+                            onHoverSegment={handleHoverSegment}
+                            onLeaveSegment={handleLeaveSegment}
                             activeLanguages={activeLanguages}
                             selectedAuthors={selectedAuthors}
                             loadedTranslations={loadedTranslations}
                             baseFontSize={baseFontSize}
-                            spacingUnit={spacingUnit}
                             isLatin={isLatin}
                         />
                     ))}
