@@ -1,39 +1,81 @@
-const RU_MAP = {
-    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ъ': '', 'ы': 'y', 'ь': "'", 'э': 'e', 'ю': 'yu', 'я': 'ya',
-    'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'YO', 'Ж': 'ZH', 'З': 'Z', 'И': 'I', 'Й': 'Y', 'К': 'K', 'Л': 'L', 'М': 'M', 'Н': 'N', 'О': 'O', 'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U', 'Ф': 'F', 'Х': 'KH', 'Ц': 'TS', 'Ч': 'CH', 'Ш': 'SH', 'Щ': 'SHCH', 'Ъ': '', 'Ы': 'Y', 'Ь': "'", 'Э': 'E', 'Ю': 'YU', 'Я': 'YA'
+function buildBicameralMap(lowerMap) {
+    const map = {};
+    for (const [lower, value] of Object.entries(lowerMap)) {
+        map[lower] = value;
+        map[lower.toUpperCase()] = value.toUpperCase();
+    }
+    return map;
+}
+
+const SLAVIC_BASE_LOWER = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'й': 'y',
+    'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's',
+    'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch',
+    'ь': "'", 'ю': 'yu', 'я': 'ya',
 };
 
-const UA_MAP = {
-    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'h', 'ґ': 'g', 'д': 'd', 'е': 'e', 'є': 'ye', 'ж': 'zh', 'з': 'z', 'и': 'y', 'і': 'i', 'ї': 'yi', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ь': "'", 'ю': 'yu', 'я': 'ya',
-    'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'H', 'Ґ': 'G', 'Д': 'D', 'Е': 'E', 'Є': 'YE', 'Ж': 'ZH', 'З': 'Z', 'И': 'Y', 'І': 'I', 'Ї': 'YI', 'Й': 'Y', 'К': 'K', 'Л': 'L', 'М': 'M', 'Н': 'N', 'О': 'O', 'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U', 'Ф': 'F', 'Х': 'KH', 'Ц': 'TS', 'Ч': 'CH', 'Ш': 'SH', 'Щ': 'SHCH', 'Ь': "'", 'Ю': 'YU', 'Я': 'YA'
-};
+const RU_MAP = buildBicameralMap({
+    ...SLAVIC_BASE_LOWER,
+    'г': 'g', 'ё': 'yo', 'и': 'i', 'ъ': '', 'ы': 'y', 'э': 'e',
+});
+
+const UA_MAP = buildBicameralMap({
+    ...SLAVIC_BASE_LOWER,
+    'г': 'h', 'ґ': 'g', 'є': 'ye', 'и': 'y', 'і': 'i', 'ї': 'yi',
+});
+
+const SLAVIC_MAPS = { ru: RU_MAP, ua: UA_MAP };
 
 const CRH_LAT_VOWELS = new Set(['a', 'e', 'i', 'ı', 'o', 'ö', 'u', 'ü', 'â', 'î', 'û']);
-const CRH_FRONT_VOWELS = new Set(['e', 'i', 'ö', 'ü', 'â', 'î']);
 const CRH_DENTAL_CONSONANTS = new Set(['d', 't', 's', 'z', 'ç', 'ş', 'l', 'n', 'r']);
 const CRH_SOFT_CODA_CONSONANTS = new Set(['z', 'l', 'n', 'r', 's', 'ş', 'ç', 't']);
 
 const CRH_LAT_TO_CYR_CONSONANTS = {
-    'b': 'б',
-    'c': 'дж',
-    'ç': 'ч',
-    'd': 'д',
-    'f': 'ф',
-    'g': 'г',
-    'h': 'х',
-    'j': 'ж',
-    'k': 'к',
-    'l': 'л',
-    'm': 'м',
-    'n': 'н',
-    'p': 'п',
-    'r': 'р',
-    's': 'с',
-    'ş': 'ш',
-    't': 'т',
-    'v': 'в',
-    'y': 'й',
-    'z': 'з',
+    'b': 'б', 'c': 'дж', 'ç': 'ч', 'd': 'д', 'f': 'ф', 'g': 'г', 'h': 'х', 'j': 'ж',
+    'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'p': 'п', 'r': 'р', 's': 'с', 'ş': 'ш',
+    't': 'т', 'v': 'в', 'y': 'й', 'z': 'з',
+};
+
+const CRH_LAT_SINGLE_DIGRAPH_CONSONANTS = {
+    'ğ': 'гъ',
+    'q': 'къ',
+    'ñ': 'нъ',
+};
+
+// Iotated sequences: y + vowel -> [cyrillicChar, isFrontVowel]
+const CRH_IOTATED_VOWELS = {
+    'a': ['я', false],
+    'â': ['я', true],
+    'e': ['е', true],
+    'o': ['ё', false],
+    'ö': ['ё', true],
+    'u': ['ю', false],
+    'ü': ['ю', true],
+};
+
+// Context-free Latin vowels -> [cyrillicChar, isFrontVowel]
+const CRH_SIMPLE_VOWELS = {
+    'a': ['а', false],
+    'i': ['и', true],
+    'î': ['и', true],
+    'ı': ['ы', false],
+    'o': ['о', false],
+    'u': ['у', false],
+    'û': ['у', false],
+};
+
+const CRH_CYR_TO_LAT_CONSONANTS = {
+    'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'ж': 'j', 'з': 'z', 'й': 'y',
+    'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'п': 'p', 'р': 'r', 'с': 's',
+    'т': 't', 'ф': 'f', 'х': 'h', 'һ': 'h', 'h': 'h', 'ц': 'ts', 'ч': 'ç',
+    'ш': 'ş', 'щ': 'şç', "'": "'",
+};
+
+const CRH_CYR_DIGRAPHS = {
+    'гъ': ['ğ', 'Ğ'],
+    'къ': ['q', 'Q'],
+    'нъ': ['ñ', 'Ñ'],
+    'дж': ['c', 'C'],
 };
 
 function trLowerChar(ch) {
@@ -43,8 +85,7 @@ function trLowerChar(ch) {
 }
 
 function isUpperChar(ch) {
-    const low = trLowerChar(ch);
-    return ch !== low;
+    return ch !== trLowerChar(ch);
 }
 
 function applyCrhCase(cyrLower, sampleChar, isAllCaps) {
@@ -59,9 +100,7 @@ function applyCrhCase(cyrLower, sampleChar, isAllCaps) {
 
 function transliterateCrhWordLatToCyr(word) {
     const lettersOnly = word.replace(/'/g, '');
-    const isAllCaps =
-        lettersOnly.length > 1 &&
-        [...lettersOnly].every(ch => !isUpperChar(ch) ? false : true);
+    const isAllCaps = lettersOnly.length > 1 && [...lettersOnly].every(isUpperChar);
 
     const chars = [...word];
     const n = chars.length;
@@ -92,66 +131,36 @@ function transliterateCrhWordLatToCyr(word) {
             i += 2;
             continue;
         }
-        if (low === 'ğ') {
-            out.push(applyCrhCase('гъ', ch, isAllCaps));
-            i++;
-            continue;
-        }
-        if (low === 'q') {
-            out.push(applyCrhCase('къ', ch, isAllCaps));
-            i++;
-            continue;
-        }
-        if (low === 'ñ') {
-            out.push(applyCrhCase('нъ', ch, isAllCaps));
+        if (CRH_LAT_SINGLE_DIGRAPH_CONSONANTS[low]) {
+            out.push(applyCrhCase(CRH_LAT_SINGLE_DIGRAPH_CONSONANTS[low], ch, isAllCaps));
             i++;
             continue;
         }
 
         // 2. Iotated sequences: ya/yâ -> я, ye -> е, yo/yö -> ё, yu/yü -> ю
-        if (low === 'y' && CRH_LAT_VOWELS.has(nextLow)) {
-            if (nextLow === 'a' || nextLow === 'â') {
-                out.push(applyCrhCase('я', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = nextLow === 'â';
-                i += 2;
-                continue;
-            }
-            if (nextLow === 'e') {
-                out.push(applyCrhCase('е', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = true;
-                i += 2;
-                continue;
-            }
-            if (nextLow === 'o' || nextLow === 'ö') {
-                out.push(applyCrhCase('ё', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = nextLow === 'ö';
-                i += 2;
-                continue;
-            }
-            if (nextLow === 'u' || nextLow === 'ü') {
-                out.push(applyCrhCase('ю', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = nextLow === 'ü';
-                i += 2;
-                continue;
-            }
+        if (low === 'y' && CRH_IOTATED_VOWELS[nextLow]) {
+            const [cyrVowel, isFront] = CRH_IOTATED_VOWELS[nextLow];
+            out.push(applyCrhCase(cyrVowel, ch, isAllCaps));
+            seenVowel = true;
+            lastVowelFront = isFront;
+            i += 2;
+            continue;
         }
 
         // 3. Vowels
         if (CRH_LAT_VOWELS.has(low)) {
-            const prevChar = i > 0 ? chars[i - 1] : '';
-            const prevLow = prevChar && prevChar !== "'" ? trLowerChar(prevChar) : '';
-
-            if (low === 'a') {
-                out.push(applyCrhCase('а', ch, isAllCaps));
+            if (CRH_SIMPLE_VOWELS[low]) {
+                const [cyrVowel, isFront] = CRH_SIMPLE_VOWELS[low];
+                out.push(applyCrhCase(cyrVowel, ch, isAllCaps));
                 seenVowel = true;
-                lastVowelFront = false;
+                lastVowelFront = isFront;
                 i++;
                 continue;
             }
+
+            const prevChar = i > 0 ? chars[i - 1] : '';
+            const prevLow = prevChar && prevChar !== "'" ? trLowerChar(prevChar) : '';
+
             if (low === 'â') {
                 const cyrV = i === 0 || prevChar === "'" ? 'а' : 'я';
                 out.push(applyCrhCase(cyrV, ch, isAllCaps));
@@ -168,38 +177,8 @@ function transliterateCrhWordLatToCyr(word) {
                 i++;
                 continue;
             }
-            if (low === 'i' || low === 'î') {
-                out.push(applyCrhCase('и', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = true;
-                i++;
-                continue;
-            }
-            if (low === 'ı') {
-                out.push(applyCrhCase('ы', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = false;
-                i++;
-                continue;
-            }
-            if (low === 'o') {
-                out.push(applyCrhCase('о', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = false;
-                i++;
-                continue;
-            }
-            if (low === 'u' || low === 'û') {
-                out.push(applyCrhCase('у', ch, isAllCaps));
-                seenVowel = true;
-                lastVowelFront = false;
-                i++;
-                continue;
-            }
             if (low === 'ö' || low === 'ü') {
                 const isO = low === 'ö';
-                const restStr = chars.slice(i + 1).map(trLowerChar).join('');
-                const hasLaterRoundedFront = /[öü]/.test(restStr);
 
                 if (seenVowel || CRH_DENTAL_CONSONANTS.has(prevLow)) {
                     out.push(applyCrhCase(isO ? 'ё' : 'ю', ch, isAllCaps));
@@ -255,10 +234,9 @@ function transliterateCrhWordLatToCyr(word) {
  */
 export function transliterateCrhToCyrillic(text) {
     if (text === null || text === undefined || text === '') return '';
-    const str = String(text);
-    return str.replace(
+    return String(text).replace(
         /[A-Za-zÇçĞğİıÑñÖöŞşÜüÂâÎîÛû]+(?:'[A-Za-zÇçĞğİıÑñÖöŞşÜüÂâÎîÛû]+)*/g,
-        word => transliterateCrhWordLatToCyr(word)
+        transliterateCrhWordLatToCyr
     );
 }
 
@@ -269,7 +247,8 @@ export function transliterateCrhToLatin(text) {
     if (text === null || text === undefined || text === '') return '';
     const str = String(text);
     if (!/[\u0400-\u04FF]/.test(str)) return str;
-    return str.replace(/[\u0400-\u04FFhH]+(?:'[\u0400-\u04FFhH]+)*/g, word => {
+
+    return str.replace(/[\u0400-\u04FFhH]+(?:'[\u0400-\u04FFhH]+)*/g, (word) => {
         const wLow = word.toLowerCase();
         const isFront =
             /[еиэь]/.test(wLow) ||
@@ -289,48 +268,28 @@ export function transliterateCrhToLatin(text) {
             const nextLow = i + 1 < chars.length ? chars[i + 1].toLowerCase() : '';
             const prevLow = i > 0 ? chars[i - 1].toLowerCase() : '';
 
-            if (low === 'г' && nextLow === 'ъ') {
-                out.push(ch !== low ? 'Ğ' : 'ğ');
-                i++;
-                continue;
-            }
-            if (low === 'к' && nextLow === 'ъ') {
-                out.push(ch !== low ? 'Q' : 'q');
-                i++;
-                continue;
-            }
-            if (low === 'н' && nextLow === 'ъ') {
-                out.push(ch !== low ? 'Ñ' : 'ñ');
-                i++;
-                continue;
-            }
-            if (low === 'д' && nextLow === 'ж') {
-                out.push(ch !== low ? 'C' : 'c');
+            const digraph = CRH_CYR_DIGRAPHS[low + nextLow];
+            if (digraph) {
+                out.push(ch !== low ? digraph[1] : digraph[0]);
                 i++;
                 continue;
             }
             if (low === 'ь' || low === 'ъ') continue;
 
+            const isVowelOrBoundary = i === 0 || /[аеёиоуыэюяьъ']/.test(prevLow);
             let rep = null;
+
             if (low === 'а') rep = 'a';
             else if (low === 'э') rep = 'e';
             else if (low === 'ы') rep = 'ı';
             else if (low === 'и') rep = 'i';
-            else if (low === 'е') rep = (i === 0 || /[аеёиоуыэюяьъ']/.test(prevLow)) ? 'ye' : 'e';
-            else if (low === 'о') rep = (!seenVowel && isFront) ? 'ö' : 'o';
-            else if (low === 'у') rep = ((!seenVowel && isFront && !wLow.startsWith('мусульман')) || wLow.startsWith('бугунь')) ? 'ü' : 'u';
-            else if (low === 'ё') rep = (i === 0 || /[аеёиоуыэюяьъ']/.test(prevLow)) ? (isFront ? 'yö' : 'yo') : 'ö';
-            else if (low === 'ю') rep = (i === 0 || /[аеёиоуыэюяьъ']/.test(prevLow)) ? (isFront ? 'yü' : 'yu') : 'ü';
-            else if (low === 'я') rep = (i === 0 || /[аеёиоуыэюя'ъ]/.test(prevLow)) ? 'ya' : (prevLow === 'ь' ? 'ya' : 'â');
-            else {
-                const cmap = {
-                    'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'ж': 'j', 'з': 'z', 'й': 'y',
-                    'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'п': 'p', 'р': 'r', 'с': 's',
-                    'т': 't', 'ф': 'f', 'х': 'h', 'һ': 'h', 'h': 'h', 'ц': 'ts', 'ч': 'ç',
-                    'ш': 'ş', 'щ': 'şç', "'": "'"
-                };
-                rep = cmap[low] ?? ch;
-            }
+            else if (low === 'е') rep = isVowelOrBoundary ? 'ye' : 'e';
+            else if (low === 'о') rep = !seenVowel && isFront ? 'ö' : 'o';
+            else if (low === 'у') rep = (!seenVowel && isFront && !wLow.startsWith('мусульман')) || wLow.startsWith('бугунь') ? 'ü' : 'u';
+            else if (low === 'ё') rep = isVowelOrBoundary ? (isFront ? 'yö' : 'yo') : 'ö';
+            else if (low === 'ю') rep = isVowelOrBoundary ? (isFront ? 'yü' : 'yu') : 'ü';
+            else if (low === 'я') rep = isVowelOrBoundary ? 'ya' : 'â';
+            else rep = CRH_CYR_TO_LAT_CONSONANTS[low] ?? ch;
 
             if (/[аеёиоуыэюя]/.test(low)) seenVowel = true;
 
@@ -350,10 +309,10 @@ export function transliterateCrhToLatin(text) {
 export function transliterate(text, lang) {
     if (text === null || text === undefined || text === '') return '';
     const str = String(text);
-    const map = lang === 'ru' ? RU_MAP : (lang === 'ua' ? UA_MAP : null);
+    const map = SLAVIC_MAPS[lang];
     if (!map) return str;
 
-    return str.split('').map(char => map[char] || char).join('');
+    return [...str].map((char) => map[char] ?? char).join('');
 }
 
 /**
@@ -364,8 +323,5 @@ export function transliterate(text, lang) {
 export function transliterateCrh(text, toCyrillic = false) {
     if (text === null || text === undefined || text === '') return '';
     const str = String(text);
-    if (toCyrillic) {
-        return transliterateCrhToCyrillic(str);
-    }
-    return transliterateCrhToLatin(str);
+    return toCyrillic ? transliterateCrhToCyrillic(str) : transliterateCrhToLatin(str);
 }
