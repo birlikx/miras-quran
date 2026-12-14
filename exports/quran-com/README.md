@@ -41,5 +41,5 @@ python3 scripts/validate_data.py
 ```
 
 - **Deterministic orthography rules**: [`scripts/crh_orthography.py`](../../scripts/crh_orthography.py)
-- **Companion CRH script converter**: [tseyt/crh-translit](https://github.com/tseyt/crh-translit) ([Live Demo](https://tseyt.github.io/crh-translit))
+- **Companion CRH script converter**: [birlikx/crh-translit](https://github.com/birlikx/crh-translit) ([Live Demo](https://birlikx.github.io/crh-translit))
 - **Submission guide**: [`docs/QURAN_COM_SUBMISSION.md`](../../docs/QURAN_COM_SUBMISSION.md)

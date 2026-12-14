@@ -2,7 +2,7 @@
   "name": "miras-quran",
   "private": true,
   "version": "0.1.0",
-  "homepage": "https://tseyt.github.io/miras-quran",
+  "homepage": "https://birlikx.github.io/miras-quran",
   "type": "module",
   "scripts": {
     "dev": "vite",

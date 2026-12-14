@@ -19,7 +19,7 @@ export default function Footer() {
                 {/* Actions */}
                 <div className="flex items-center gap-4 mt-1">
                     <a
-                        href="https://github.com/tseyt/miras-quran"
+                        href="https://github.com/birlikx/miras-quran"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 text-xs text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-bold uppercase tracking-wider"
@@ -28,7 +28,7 @@ export default function Footer() {
                         GitHub
                     </a>
                     <a
-                        href="https://github.com/tseyt/miras-quran/issues"
+                        href="https://github.com/birlikx/miras-quran/issues"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 text-xs text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors font-bold uppercase tracking-wider"

@@ -1,6 +1,6 @@
 # **Miras Quran \- Semantic Syntax Mapping**
 
-[![Validate Quran Data & QUL Exports](https://github.com/tseyt/miras-quran/actions/workflows/validate.yml/badge.svg)](https://github.com/tseyt/miras-quran/actions/workflows/validate.yml)
+[![Validate Quran Data & QUL Exports](https://github.com/birlikx/miras-quran/actions/workflows/validate.yml/badge.svg)](https://github.com/birlikx/miras-quran/actions/workflows/validate.yml)
 
 **Miras Quran** is a modern, React-based Quranic language study tool designed to bridge the linguistic gap between the source Arabic and translations using **Semantic Concept Mapping**.
 
@@ -77,7 +77,7 @@ python3 scripts/validate_data.py
 * **Crimean Tatar Translation:** Sait Dizen & Zakir Qurtnezir (*Qur'an-ı Kerim ve izaatlı manası*, 2nd ed., Qırım Musulmanları Diniy İdaresi, Simferopol, 2005)  
 * **English Translation:** M.A.S. Abdel Haleem (Oxford World's Classics)  
 * **Turkish Translations:** Diyanet İşleri Başkanlığı & Elmalılı Hamdi Yazır  
-* **Crimean Tatar Script Converter:** [tseyt/crh-translit](https://github.com/tseyt/crh-translit) ([Live Demo](https://tseyt.github.io/crh-translit)) — open-source bidirectional Crimean Tatar Cyrillic ↔ Latin converter
+* **Crimean Tatar Script Converter:** [birlikx/crh-translit](https://github.com/birlikx/crh-translit) ([Live Demo](https://birlikx.github.io/crh-translit)) — open-source bidirectional Crimean Tatar Cyrillic ↔ Latin converter
 
 ## **License**
 
