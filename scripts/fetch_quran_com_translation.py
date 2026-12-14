@@ -13,23 +13,25 @@ import argparse
 import html
 import json
 import re
+import sys
 import time
-import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-CORE_DIR = REPO_ROOT / "src" / "data" / "core"
-TRANSLATIONS_ROOT = REPO_ROOT / "src" / "data" / "translations"
-API_BASE = "https://api.quran.com/api/v4"
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from common import (
+    API_BASE,
+    CORE_DIR,
+    REPO_ROOT,
+    TRANSLATIONS_ROOT,
+    fetch_json,
+    load_core_metadata,
+)
 
 SUP_TAG_RE = re.compile(r"<sup\b[^>]*>.*?</sup>", re.IGNORECASE | re.DOTALL)
 HTML_TAG_RE = re.compile(r"<[^>]+>")
-
-
-def fetch_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "miras-quran/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
 
 
 def parse_surah_range(spec: str) -> list[int]:
@@ -51,14 +53,6 @@ def clean_translation_text(raw: str) -> str:
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
-def core_filename_for(surah_id: int) -> str | None:
-    prefix = f"{surah_id:03d}-"
-    for p in sorted(CORE_DIR.glob("*.yaml")):
-        if p.name.startswith(prefix):
-            return p.name
-    return None
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch a Quran.com API v4 translation into Surah YAMLs")
     parser.add_argument("--id", type=int, required=True, dest="translation_id", help="Quran.com translation resource ID")
@@ -69,18 +63,19 @@ def main() -> int:
     parser.add_argument("--delay", type=float, default=0.2, help="Delay in seconds between API requests")
     args = parser.parse_args()
 
+    core_meta = load_core_metadata()
     out_dir = TRANSLATIONS_ROOT / args.lang / args.author
     out_dir.mkdir(parents=True, exist_ok=True)
     surah_ids = parse_surah_range(args.surahs)
 
     written = 0
     for sid in surah_ids:
-        fname = core_filename_for(sid)
-        if not fname:
+        spec = core_meta.get(sid)
+        if not spec:
             print(f"Skipping Surah {sid}: no matching core file in {CORE_DIR}")
             continue
 
-        out_path = out_dir / fname
+        out_path = out_dir / str(spec["file"])
         if out_path.exists() and not args.overwrite:
             continue
 

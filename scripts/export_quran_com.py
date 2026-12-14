@@ -17,28 +17,25 @@ import argparse
 import json
 import re
 import sqlite3
+import sys
 import unicodedata
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-CYR_MD_PATH = REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir.md"
-LAT_MD_PATH = REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir-lat.md"
-MERGED_META_PATH = REPO_ROOT / "src" / "data" / "translations" / "crh" / "dizen-qurtnezir-merged-ranges.json"
-CORE_DIR = REPO_ROOT / "src" / "data" / "core"
-DEFAULT_OUT_DIR = REPO_ROOT / "exports" / "quran-com"
-
-# List-marker-safe matcher inside parenthetical commentary (mirrors VerseCard.jsx)
-LIST_MARKER_AT_CLOSE_RE = re.compile(
-    r"(?:"
-    r"(?:^\s*|[:;!?]\s+|[»\"”]\.?\s+|[^\W\d_]{2,}\.\s+)[1-9]"
-    r"|"
-    r"(?:^\s*|[:;!?]\s+|[»\"”]\.?\s+|[^\W\d_]{2,}[.,]\s+)[abvgdeабвгде]"
-    r")\)$",
-    re.IGNORECASE | re.UNICODE,
+from common import (
+    CYR_MD_PATH,
+    EXPORTS_DIR as DEFAULT_OUT_DIR,
+    LAT_MD_PATH,
+    MERGED_META_PATH,
+    find_matching_paren,
+    is_list_marker_close,
+    load_core_metadata,
+    read_json,
+    write_json,
 )
-AFTER_LIST_MARKER_RE = re.compile(r"^(?:\.\s+\S|\s+\S)")
 
 # Localized Crimean Tatar translated meanings for all 114 Surahs (Latn, Cyrl)
 SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
@@ -159,19 +156,6 @@ SURAH_MEANINGS_CRH: dict[int, tuple[str, str]] = {
 }
 
 
-def is_list_marker_close(text: str, open_idx: int, close_idx: int) -> bool:
-    if close_idx <= open_idx + 3 and text[open_idx + 1 : close_idx].strip().lower() in (
-        "a", "b", "v", "g", "d", "e", "а", "б", "в", "г", "д", "е", "1", "2", "3",
-    ):
-        rest = text[close_idx + 1 :]
-        if re.search(r"(?:[:;.!?]\s+|[»\"”]\.?\s+)[bvgd2бвгд]\)", rest, re.IGNORECASE):
-            return True
-        return False
-    prefix = text[open_idx + 1 : close_idx + 1]
-    suffix = text[close_idx + 1 :]
-    return bool(LIST_MARKER_AT_CLOSE_RE.search(prefix) and AFTER_LIST_MARKER_RE.match(suffix))
-
-
 def split_verse_and_footnotes(
     text: str,
     next_fn_id: int,
@@ -201,17 +185,8 @@ def split_verse_and_footnotes(
             tagged_parts.append(seg)
             inline_parts.append(seg)
 
-        depth = 1
-        close_idx = open_idx + 1
-        while close_idx < n and depth > 0:
-            ch = text[close_idx]
-            if ch == "(":
-                depth += 1
-            elif ch == ")" and not is_list_marker_close(text, open_idx, close_idx):
-                depth -= 1
-            close_idx += 1
-
-        if depth != 0:
+        close_idx = find_matching_paren(text, open_idx)
+        if close_idx == -1:
             raise ValueError(f"Unbalanced parentheses in verse text: {text[open_idx:open_idx+80]!r}")
 
         inner = text[open_idx + 1 : close_idx - 1].strip()
@@ -298,26 +273,6 @@ def parse_markdown_surah_verses(md_path: Path) -> dict[int, dict[int, str]]:
                 surah_verses[cur_sid][vnum] = m_v.group(2).strip()
     assert len(surah_verses) == 114, f"Expected 114 surahs in {md_path.name}, got {len(surah_verses)}"
     return surah_verses
-
-
-def load_core_metadata() -> dict[int, dict[str, object]]:
-    meta: dict[int, dict[str, object]] = {}
-    for p in sorted(CORE_DIR.glob("*.yaml")):
-        txt = p.read_text(encoding="utf-8")
-        sid = int(re.search(r"^id:\s*(\d+)", txt, re.M).group(1))
-        title_en_tr = re.search(r'^title:\s*"?([^"\n]+)"?', txt, re.M).group(1).strip()
-        english = re.search(r'^english:\s*"?([^"\n]+)"?', txt, re.M).group(1).strip()
-        rev_type = re.search(r"^type:\s*(\S+)", txt, re.M).group(1).strip()
-        total = int(re.search(r"^total_verses:\s*(\d+)", txt, re.M).group(1))
-        meta[sid] = {
-            "id": sid,
-            "name_arabic_translit": title_en_tr,
-            "english_meaning": english,
-            "revelation_place": "makkah" if rev_type.lower().startswith("mak") else "madinah",
-            "verses_count": total,
-        }
-    assert len(meta) == 114
-    return meta
 
 
 def normalize_display_title(orthoepic_title: str, is_cyrl: bool) -> str:
@@ -464,6 +419,36 @@ def write_qul_sqlite(db_path: Path, tagged_map: dict[str, dict[str, object]]) ->
         conn.close()
 
 
+def _build_chapter_entry(
+    sid: int,
+    core_entry: dict[str, object],
+    intro_entry: dict[str, object],
+    *,
+    is_cyrl: bool,
+) -> dict[str, object]:
+    meaning = SURAH_MEANINGS_CRH[sid][1 if is_cyrl else 0]
+    if is_cyrl:
+        rev_crh = "Мекке" if core_entry["revelation_place"] == "makkah" else "Медине"
+        title_key, intro_key = "title_cyrl", "intro_cyrl"
+    else:
+        rev_crh = "Mekke" if core_entry["revelation_place"] == "makkah" else "Medine"
+        title_key, intro_key = "title_latn", "intro_latn"
+
+    return {
+        "id": sid,
+        "revelation_place": core_entry["revelation_place"],
+        "revelation_place_crh": rev_crh,
+        "verses_count": core_entry["verses_count"],
+        "name_crh": normalize_display_title(str(intro_entry[title_key]), is_cyrl=is_cyrl),
+        "name_orthoepic": intro_entry[title_key],
+        "translated_name": {
+            "language_name": "crimean tatar",
+            "name": meaning,
+        },
+        "surah_intro": " ".join(intro_entry[intro_key]),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export CRH Quran datasets for QUL / Quran.com")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
@@ -471,7 +456,7 @@ def main() -> None:
     parser.add_argument("--sqlite", type=Path, default=None, help="Optional directory to emit QUL .sqlite databases")
     args = parser.parse_args()
 
-    merged_meta = json.loads(MERGED_META_PATH.read_text(encoding="utf-8"))
+    merged_meta = read_json(MERGED_META_PATH)
     merged_lookup: dict[tuple[int, int], int] = {}
     continuation_of: dict[tuple[int, int], int] = {}
     for mr in merged_meta["merged_ranges"]:
@@ -489,8 +474,6 @@ def main() -> None:
     meta_dir = out_dir / "metadata"
     lat_dir = out_dir / "crh-dizen-qurtnezir-latn"
     cyr_dir = out_dir / "crh-dizen-qurtnezir-cyrl"
-    for d in (meta_dir, lat_dir, cyr_dir):
-        d.mkdir(parents=True, exist_ok=True)
 
     # 1. Language & resource metadata
     language_json = {
@@ -523,53 +506,19 @@ def main() -> None:
             },
         ],
     }
-    (meta_dir / "language-crh.json").write_text(
-        json.dumps(language_json, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(meta_dir / "language-crh.json", language_json)
 
     # 2. Localized 114 Chapter / Surah metadata (Latn & Cyrl)
-    chapters_latn = []
-    chapters_cyrl = []
-    for sid in range(1, 115):
-        c = core_meta[sid]
-        intro_entry = surah_intros_by_id[sid]
-        meaning_lat, meaning_cyr = SURAH_MEANINGS_CRH[sid]
-        rev_lat = "Mekke" if c["revelation_place"] == "makkah" else "Medine"
-        rev_cyr = "Мекке" if c["revelation_place"] == "makkah" else "Медине"
-
-        chapters_latn.append({
-            "id": sid,
-            "revelation_place": c["revelation_place"],
-            "revelation_place_crh": rev_lat,
-            "verses_count": c["verses_count"],
-            "name_crh": normalize_display_title(intro_entry["title_latn"], is_cyrl=False),
-            "name_orthoepic": intro_entry["title_latn"],
-            "translated_name": {
-                "language_name": "crimean tatar",
-                "name": meaning_lat,
-            },
-            "surah_intro": " ".join(intro_entry["intro_latn"]),
-        })
-        chapters_cyrl.append({
-            "id": sid,
-            "revelation_place": c["revelation_place"],
-            "revelation_place_crh": rev_cyr,
-            "verses_count": c["verses_count"],
-            "name_crh": normalize_display_title(intro_entry["title_cyrl"], is_cyrl=True),
-            "name_orthoepic": intro_entry["title_cyrl"],
-            "translated_name": {
-                "language_name": "crimean tatar",
-                "name": meaning_cyr,
-            },
-            "surah_intro": " ".join(intro_entry["intro_cyrl"]),
-        })
-
-    (meta_dir / "chapters-crh-latn.json").write_text(
-        json.dumps(chapters_latn, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    (meta_dir / "chapters-crh-cyrl.json").write_text(
-        json.dumps(chapters_cyrl, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    chapters_latn = [
+        _build_chapter_entry(sid, core_meta[sid], surah_intros_by_id[sid], is_cyrl=False)
+        for sid in range(1, 115)
+    ]
+    chapters_cyrl = [
+        _build_chapter_entry(sid, core_meta[sid], surah_intros_by_id[sid], is_cyrl=True)
+        for sid in range(1, 115)
+    ]
+    write_json(meta_dir / "chapters-crh-latn.json", chapters_latn)
+    write_json(meta_dir / "chapters-crh-cyrl.json", chapters_cyrl)
 
     # 3. Build & write QUL JSON files for Latn and Cyrl
     lat_exports = build_edition_exports(
@@ -579,19 +528,15 @@ def main() -> None:
         cyr_verses, core_meta, merged_lookup, continuation_of, is_cyrl=True, repeat_merged=args.repeat_merged
     )
 
+    export_files = (
+        ("simple.json", "simple"),
+        ("translation-with-footnote-tags.json", "tagged"),
+        ("translation-with-inline-footnote.json", "inline"),
+        ("grouped-verses.json", "grouped"),
+    )
     for target_dir, bundle in ((lat_dir, lat_exports), (cyr_dir, cyr_exports)):
-        (target_dir / "simple.json").write_text(
-            json.dumps(bundle["simple"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
-        (target_dir / "translation-with-footnote-tags.json").write_text(
-            json.dumps(bundle["tagged"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
-        (target_dir / "translation-with-inline-footnote.json").write_text(
-            json.dumps(bundle["inline"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
-        (target_dir / "grouped-verses.json").write_text(
-            json.dumps(bundle["grouped"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        for filename, key in export_files:
+            write_json(target_dir / filename, bundle[key])
 
     if args.sqlite is not None:
         write_qul_sqlite(args.sqlite / "crh-dizen-qurtnezir-latn.sqlite", lat_exports["tagged"])

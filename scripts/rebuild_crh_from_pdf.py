@@ -16,31 +16,33 @@ Outputs:
 
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 import sys
-import textwrap
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parent
-sys.path.insert(0, str(SCRIPT_DIR))
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
+from common import (
+    CRH_YAML_DIR,
+    CYR_MD_PATH as CYR_MD_OUT,
+    GLOSSARY_PATH as GLOSSARY_OUT,
+    LAT_MD_PATH as LAT_MD_OUT,
+    MERGED_META_PATH as MERGED_META_OUT,
+    PDF_PATH,
+    REPO_ROOT,
+    format_folded_yaml_segment,
+    load_core_metadata,
+    write_json,
+)
 from crh_orthography import (
     check_balanced_parens,
     clean_pdf_cyrillic_text,
     cyrillic_to_latin_crh,
     join_pdf_lines,
 )
-
-PDF_PATH = REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir.pdf"
-CYR_MD_OUT = REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir.md"
-LAT_MD_OUT = REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir-lat.md"
-CRH_YAML_DIR = REPO_ROOT / "src" / "data" / "translations" / "crh" / "dizen-qurtnezir"
-CORE_YAML_DIR = REPO_ROOT / "src" / "data" / "core"
-MERGED_META_OUT = REPO_ROOT / "src" / "data" / "translations" / "crh" / "dizen-qurtnezir-merged-ranges.json"
-GLOSSARY_OUT = REPO_ROOT / "src" / "data" / "glossary" / "crh-quranic-glossary.json"
 
 RU_ROMAN_MAP = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "zh",
@@ -75,24 +77,6 @@ def extract_pdf_pages(pdf_path: Path) -> list[str]:
     while pages and not pages[-1].strip():
         pages.pop()
     return pages
-
-
-def load_core_surah_specs() -> dict[int, dict[str, object]]:
-    specs: dict[int, dict[str, object]] = {}
-    for p in sorted(CORE_YAML_DIR.glob("*.yaml")):
-        txt = p.read_text(encoding="utf-8")
-        m_id = re.search(r"^(?:id|surah_id):\s*(\d+)", txt, re.M)
-        if not m_id:
-            continue
-        sid = int(m_id.group(1))
-        vnums = [int(x) for x in re.findall(r"^\s*-\s+verse:\s*(\d+)", txt, re.M)]
-        specs[sid] = {
-            "id": sid,
-            "file": p.name,
-            "total": len(vnums),
-        }
-    assert len(specs) == 114, f"Expected 114 core surahs, found {len(specs)}"
-    return specs
 
 
 def strip_running_chrome(page_text: str, page_no: int) -> list[str]:
@@ -214,7 +198,7 @@ def parse_surahs(pages: list[str], core_specs: dict[int, dict[str, object]]) -> 
         intro_paras_lat = [cyrillic_to_latin_crh(p) for p in intro_paras_cyr]
 
         # Validate coverage and clean each verse block
-        expected_total = int(core_specs[sid]["total"])
+        expected_total = int(core_specs[sid]["verses_count"])
         covered: list[int] = []
         cleaned_blocks = []
         for vb in verse_blocks:
@@ -358,20 +342,6 @@ def parse_back_matter(pages: list[str]) -> list[str]:
         "Файдаланылгъан менбалар": "#",
     }
     return parse_paragraphs(bm_lines, headings)
-
-
-def format_folded_yaml_segment(text: str, cid: int = 0) -> list[str]:
-    wrapped = textwrap.wrap(
-        text,
-        width=80,
-        break_long_words=False,
-        break_on_hyphens=False,
-    )
-    lines = ["      - text: >"]
-    for wln in wrapped:
-        lines.append(f"          {wln}")
-    lines.append(f"        cid: {cid}")
-    return lines
 
 
 def write_surah_yamls(surahs: list[dict], core_specs: dict[int, dict[str, object]]) -> None:
@@ -594,7 +564,7 @@ def main() -> None:
     pages = extract_pdf_pages(PDF_PATH)
     print(f"  Extracted {len(pages)} pages.")
 
-    core_specs = load_core_surah_specs()
+    core_specs = load_core_metadata()
     front_matter_cyr = parse_front_matter(pages)
     surahs = parse_surahs(pages, core_specs)
     glossary = parse_glossary(pages)
@@ -621,38 +591,26 @@ def main() -> None:
     write_surah_yamls(surahs, core_specs)
     write_markdown_editions(front_matter_cyr, surahs, glossary, back_matter_cyr)
 
-    MERGED_META_OUT.parent.mkdir(parents=True, exist_ok=True)
-    MERGED_META_OUT.write_text(
-        json.dumps(
-            {
-                "source": "Sait Dizen & Zakir Qurtnezir, Qur'an-ı Kerim ve izaatlı manası (2nd ed., Simferopol, 2005)",
-                "approval": "Qırım Musulmanları Diniy İdaresi Decision 15/10/2004",
-                "merged_ranges_count": len(merged_ranges),
-                "merged_ranges": merged_ranges,
-                "surah_metadata": surah_intros,
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
+    write_json(
+        MERGED_META_OUT,
+        {
+            "source": "Sait Dizen & Zakir Qurtnezir, Qur'an-ı Kerim ve izaatlı manası (2nd ed., Simferopol, 2005)",
+            "approval": "Qırım Musulmanları Diniy İdaresi Decision 15/10/2004",
+            "merged_ranges_count": len(merged_ranges),
+            "merged_ranges": merged_ranges,
+            "surah_metadata": surah_intros,
+        },
     )
 
-    GLOSSARY_OUT.parent.mkdir(parents=True, exist_ok=True)
-    GLOSSARY_OUT.write_text(
-        json.dumps(
-            {
-                "title_cyrl": "Къыйын анълашылгъан базы сёзлер ве ибарелернинъ лугъаты",
-                "title_latn": "Qıyın añlaşılğan bazı sözler ve ibarelerniñ luğatı",
-                "source_pages": "549-561",
-                "entry_count": len(glossary),
-                "entries": glossary,
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
+    write_json(
+        GLOSSARY_OUT,
+        {
+            "title_cyrl": "Къыйын анълашылгъан базы сёзлер ве ибарелернинъ лугъаты",
+            "title_latn": "Qıyın añlaşılğan bazı sözler ve ibarelerniñ luğatı",
+            "source_pages": "549-561",
+            "entry_count": len(glossary),
+            "entries": glossary,
+        },
     )
 
     print(f"  Rebuilt 114 Surah YAMLs in {CRH_YAML_DIR}")

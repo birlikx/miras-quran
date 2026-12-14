@@ -33,24 +33,25 @@ import json
 from pathlib import Path
 import re
 import sys
-import textwrap
 import time
-import urllib.request
-import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parent
-sys.path.insert(0, str(SCRIPT_DIR))
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-from export_quran_com import is_list_marker_close
-
-CORE_DIR = REPO_ROOT / "src" / "data" / "core"
-TRANS_ROOT = REPO_ROOT / "src" / "data" / "translations"
-MERGED_RANGES_CRH_PATH = TRANS_ROOT / "crh" / "dizen-qurtnezir-merged-ranges.json"
-API_BASE = "https://api.quran.com/api/v4"
+from common import (
+    API_BASE,
+    CROSS_REF_RE,
+    MERGED_META_PATH as MERGED_RANGES_CRH_PATH,
+    TRANSLATIONS_ROOT as TRANS_ROOT,
+    fetch_json,
+    find_matching_paren,
+    format_segment_yaml,
+    read_json,
+    read_translation_yaml,
+)
 
 AR_PAUSE_RE = re.compile(r"[\u06D6-\u06ED\u0640\s]+")
-CROSS_REF_RE = re.compile(r"^\[[\d,\-\s]+ayet(?:ine|lerine)\s+baq\.\]$", re.I)
 
 AR_PARTICLES = {
     "فِى", "مِن", "مِّن", "مِنَ", "مِّنَ", "مِنۢ", "مِّنۢ",
@@ -453,15 +454,9 @@ def tokenize_preserving_parens(text: str) -> list[tuple[str, bool]]:
                     tokens.append((w, False))
         # Find balanced ')' respecting list markers
         start_paren = text.find("(", open_idx)
-        depth = 1
-        close_idx = start_paren + 1
-        while close_idx < n and depth > 0:
-            ch = text[close_idx]
-            if ch == "(":
-                depth += 1
-            elif ch == ")" and not is_list_marker_close(text, start_paren, close_idx):
-                depth -= 1
-            close_idx += 1
+        close_idx = find_matching_paren(text, start_paren)
+        if close_idx == -1:
+            close_idx = n
         while close_idx < n and not text[close_idx].isspace():
             close_idx += 1
         paren_block = text[open_idx:close_idx].strip()
@@ -484,29 +479,19 @@ def coalesce_segments(segs: list[dict]) -> list[dict]:
 
 def fetch_or_load_wbw(cache_path: Path | None) -> dict[str, dict[str, list[dict]]]:
     if cache_path and cache_path.exists():
-        return json.loads(cache_path.read_text(encoding="utf-8"))
+        return read_json(cache_path)
 
     print("Fetching Turkish Word-by-Word (WBW) glosses from Quran.com API v4...")
 
-    def _fetch_json(url: str) -> dict:
-        for attempt in range(5):
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    return json.load(resp)
-            except Exception:
-                if attempt == 4:
-                    raise
-                time.sleep(0.5 * (attempt + 1))
-        return {}
-
     def _fetch_surah(cid: int) -> tuple[int, dict[str, list[dict]]]:
         base_url = f"{API_BASE}/verses/by_chapter/{cid}?language=tr&words=true&word_fields=text_uthmani,translation&per_page=50"
-        first = _fetch_json(base_url)
+        first = fetch_json(base_url, retries=5, timeout=20, user_agent="Mozilla/5.0")
         verses = list(first.get("verses", []))
         total_pages = first.get("pagination", {}).get("total_pages", 1)
         for p in range(2, total_pages + 1):
-            verses.extend(_fetch_json(f"{base_url}&page={p}").get("verses", []))
+            verses.extend(
+                fetch_json(f"{base_url}&page={p}", retries=5, timeout=20, user_agent="Mozilla/5.0").get("verses", [])
+            )
         vmap: dict[str, list[dict]] = {}
         for v in verses:
             vnum = v["verse_key"].split(":")[1]
@@ -952,84 +937,6 @@ class TurkicCidAligner:
         return coalesce_segments(segs)
 
 
-NEEDS_BLOCK_RE = re.compile(r"(?:^[\[\{\"'!&*|>%@`?\-]|:\s|\s#|['\":]$)")
-
-
-def fast_read_translation_yaml(yaml_path: Path) -> list[dict]:
-    """Fast line-based reader for translation YAML files (50x faster than pure-Python SafeLoader)."""
-    txt = yaml_path.read_text(encoding="utf-8")
-    blocks = txt.split("\n  - verse: ")
-    verses: list[dict] = []
-    for b in blocks[1:]:
-        lines = b.splitlines()
-        vnum = int(lines[0].strip())
-        vdict: dict = {"verse": vnum, "segments": []}
-        idx = 1
-        while idx < len(lines):
-            ln = lines[idx]
-            m_merged = re.match(r'^\s*merged_into:\s*"?([^"\n]+)"?\s*$', ln)
-            if m_merged:
-                vdict["merged_into"] = m_merged.group(1).strip()
-                idx += 1
-                continue
-            if re.match(r"^\s*-\s+text:\s*>[+-]?\s*$", ln):
-                idx += 1
-                chunk = []
-                while idx < len(lines) and (
-                    (lines[idx].startswith("        ") and not lines[idx].lstrip().startswith("cid:"))
-                    or not lines[idx].strip()
-                ):
-                    if lines[idx].strip():
-                        chunk.append(lines[idx].strip())
-                    idx += 1
-                seg_text = " ".join(chunk)
-                cid_val = 0
-                if idx < len(lines) and lines[idx].lstrip().startswith("cid:"):
-                    cid_val = int(lines[idx].split(":", 1)[1].strip())
-                    idx += 1
-                vdict["segments"].append({"text": seg_text, "cid": cid_val})
-            else:
-                m_in = re.match(r"^\s*-\s+text:\s*(.+)$", ln)
-                if m_in:
-                    raw_val = m_in.group(1).strip()
-                    if (raw_val.startswith('"') and raw_val.endswith('"')) or (
-                        raw_val.startswith("'") and raw_val.endswith("'")
-                    ):
-                        raw_val = raw_val[1:-1]
-                    cid_val = 0
-                    if idx + 1 < len(lines) and lines[idx + 1].lstrip().startswith("cid:"):
-                        cid_val = int(lines[idx + 1].split(":", 1)[1].strip())
-                        idx += 2
-                    else:
-                        idx += 1
-                    vdict["segments"].append({"text": raw_val, "cid": cid_val})
-                else:
-                    idx += 1
-        verses.append(vdict)
-    return verses
-
-
-def format_segment_yaml(seg_text: str, cid: int) -> list[str]:
-    """Serialize a segment into clean YAML matching repository conventions and fast/full parsers."""
-    t = seg_text.strip()
-    if re.match(r"^[+-]?\d", t):
-        escaped = t.replace("\\", "\\\\").replace('"', '\\"')
-        return [f'      - text: "{escaped}"', f"        cid: {cid}"]
-    if len(t) <= 74 and not NEEDS_BLOCK_RE.search(t) and t.lower() not in ("true", "false", "null", "yes", "no", "on", "off"):
-        return [f"      - text: {t}", f"        cid: {cid}"]
-    wrapped = textwrap.wrap(
-        t,
-        width=84,
-        break_long_words=False,
-        break_on_hyphens=False,
-    )
-    lines = ["      - text: >-"]
-    for wln in wrapped:
-        lines.append(f"          {wln}")
-    lines.append(f"        cid: {cid}")
-    return lines
-
-
 def process_translation_corpus(
     aligner: TurkicCidAligner,
     lang: str,
@@ -1044,7 +951,7 @@ def process_translation_corpus(
 
     crh_merged_map: dict[int, dict[int, list[int]]] = defaultdict(dict)
     if is_crh and MERGED_RANGES_CRH_PATH.exists():
-        mdata = json.loads(MERGED_RANGES_CRH_PATH.read_text(encoding="utf-8"))
+        mdata = read_json(MERGED_RANGES_CRH_PATH)
         for item in mdata.get("merged_ranges", []):
             sid_int = int(item["surah_id"])
             a_int = int(item["start_verse"])
@@ -1061,7 +968,7 @@ def process_translation_corpus(
         if sid < surah_start or sid > surah_end:
             continue
 
-        verses = fast_read_translation_yaml(yf)
+        _, verses = read_translation_yaml(yf)
 
         # Preserve hand-curated Surah 1 (Al-Fatiha) in crh/dizen-qurtnezir and tr/elmalili unless --force-all
         if sid == 1 and (is_crh or (lang == "tr" and author == "elmalili")) and not force_all:

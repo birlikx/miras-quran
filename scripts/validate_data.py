@@ -37,60 +37,31 @@ except ImportError:
     _pyyaml = None
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parent
-sys.path.insert(0, str(SCRIPT_DIR))
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-from export_quran_com import is_list_marker_close
+from common import (
+    AVAILABILITY_PATH,
+    CORE_DIR,
+    CROSS_REF_RE,
+    CYR_MD_PATH,
+    EXPORTS_DIR,
+    GLOSSARY_PATH,
+    LAT_MD_PATH,
+    MERGED_META_PATH,
+    SURAH_INDEX_PATH,
+    TRANSLATIONS_ROOT,
+    find_matching_paren,
+    is_list_marker_close,
+    load_core_metadata,
+    parse_core_yaml_cids,
+    read_json,
+    read_translation_yaml,
+)
 
 CYRILLIC_RE = re.compile(r"[\u0400-\u04FF]")
 ASCII_LATIN_RE = re.compile(r"[A-Za-z]")
 SUP_TAG_RE = re.compile(r'<sup foot_note="(\d+)">(\d+)</sup>')
-
-
-def parse_yaml_verses_and_cids(yaml_path: Path, is_core: bool = False) -> tuple[int, int, list[tuple[int, str, list[int]]]]:
-    txt = yaml_path.read_text(encoding="utf-8")
-    m_id = re.search(r"^(?:id|surah_id):\s*(\d+)", txt, re.M)
-    if not m_id:
-        raise ValueError(f"Missing id/surah_id in {yaml_path}")
-    sid = int(m_id.group(1))
-    m_tot = re.search(r"^total_verses:\s*(\d+)", txt, re.M)
-    declared_total = int(m_tot.group(1)) if m_tot else -1
-
-    blocks = txt.split("\n  - verse: ")
-    verses_out: list[tuple[int, str, list[int]]] = []
-    for b in blocks[1:]:
-        lines = b.splitlines()
-        vnum = int(lines[0].strip())
-        if is_core:
-            # Extract CIDs from `ar:` section before `ar-lat:`
-            ar_part = b.split("\n      ar-lat:")[0]
-            cids = [int(x) for x in re.findall(r"^\s*cid:\s*(\d+)", ar_part, re.M)]
-            verses_out.append((vnum, "", cids))
-        else:
-            cids = [int(x) for x in re.findall(r"^\s*cid:\s*(\d+)", b, re.M)]
-            segs: list[str] = []
-            idx = 1
-            while idx < len(lines):
-                ln = lines[idx]
-                if re.match(r"^\s*-\s+text:\s*>[+-]?\s*$", ln):
-                    idx += 1
-                    chunk = []
-                    while idx < len(lines) and (
-                        (lines[idx].startswith("        ") and not lines[idx].lstrip().startswith("cid:"))
-                        or not lines[idx].strip()
-                    ):
-                        if lines[idx].strip():
-                            chunk.append(lines[idx].strip())
-                        idx += 1
-                    segs.append(" ".join(chunk))
-                else:
-                    m_in = re.match(r"^\s*-\s+text:\s*(.+)$", ln)
-                    if m_in:
-                        segs.append(m_in.group(1).strip().strip("'\""))
-                    idx += 1
-            verses_out.append((vnum, " ".join(segs).strip(), cids))
-
-    return sid, declared_total, verses_out
 
 
 def verify_balanced_commentaries(text: str, label: str) -> None:
@@ -109,16 +80,8 @@ def verify_balanced_commentaries(text: str, label: str) -> None:
         prefix_seg = text[i:open_idx]
         if ")" in prefix_seg:
             raise AssertionError(f"Unmatched ')' before '(' in {label}: {prefix_seg[:100]!r}")
-        depth = 1
-        close_idx = open_idx + 1
-        while close_idx < len(text) and depth > 0:
-            ch = text[close_idx]
-            if ch == "(":
-                depth += 1
-            elif ch == ")" and not is_list_marker_close(text, open_idx, close_idx):
-                depth -= 1
-            close_idx += 1
-        if depth != 0:
+        close_idx = find_matching_paren(text, open_idx)
+        if close_idx == -1:
             raise AssertionError(f"Unclosed '(' in {label}: {text[open_idx:open_idx+100]!r}")
         i = close_idx
 
@@ -127,28 +90,40 @@ def main() -> int:
     print("🔍 Running miras-quran comprehensive data & QUL export validation...")
 
     # 1. Validate Core Arabic (114 Surahs, 6,236 verses)
-    core_dir = REPO_ROOT / "src" / "data" / "core"
-    core_files = sorted(core_dir.glob("*.yaml"))
+    core_files = sorted(CORE_DIR.glob("*.yaml"))
     assert len(core_files) == 114, f"Expected 114 core YAML files, found {len(core_files)}"
 
+    core_meta = load_core_metadata()
     core_specs: dict[int, dict[str, object]] = {}
     expected_ayah_keys: list[str] = []
     total_core_verses = 0
     for cf in core_files:
-        sid, decl_tot, vlist = parse_yaml_verses_and_cids(cf, is_core=True)
-        vnums = [v[0] for v in vlist]
+        sid, decl_tot, vlist = parse_core_yaml_cids(cf)
+        vnums = [vnum for vnum, _ in vlist]
         assert vnums == list(range(1, decl_tot + 1)), f"Core {cf.name} non-sequential verses"
         total_core_verses += decl_tot
-        cid_map = {vnum: {c for c in cids if c != 0} for vnum, _, cids in vlist}
+        cid_map = {vnum: {c for c in cids if c != 0} for vnum, cids in vlist}
         core_specs[sid] = {"file": cf.name, "total": decl_tot, "cids": cid_map}
         for vn in vnums:
             expected_ayah_keys.append(f"{sid}:{vn}")
 
     assert total_core_verses == 6236, f"Expected 6,236 core verses, got {total_core_verses}"
+
+    if SURAH_INDEX_PATH.exists():
+        surah_index = read_json(SURAH_INDEX_PATH)
+        assert len(surah_index) == 114, f"surahIndex.json must list 114 surahs, found {len(surah_index)}"
+        for idx, entry in enumerate(surah_index, 1):
+            c = core_meta[idx]
+            assert (
+                entry["id"] == idx
+                and entry["verses"] == c["verses_count"]
+                and entry["file"] == c["file"]
+            ), f"surahIndex.json mismatch at surah {idx}"
+
     print("  ✅ Core Arabic: 114/114 Surahs, 6,236/6,236 sequential verses verified.")
 
     # 2. Validate Translations & CID integrity
-    avail = json.loads((REPO_ROOT / "src" / "data" / "translationAvailability.json").read_text(encoding="utf-8"))
+    avail = read_json(AVAILABILITY_PATH)
     assert len(avail) == 114, "translationAvailability.json must list 114 surahs"
     for sid in range(1, 115):
         assert "crh-dizen-qurtnezir" in avail[str(sid)], f"Missing crh-dizen-qurtnezir in availability for surah {sid}"
@@ -160,17 +135,16 @@ def main() -> int:
         ("tr", "elmalili"),
     ]
     for lang, author in full_tracks:
-        tdir = REPO_ROOT / "src" / "data" / "translations" / lang / author
+        tdir = TRANSLATIONS_ROOT / lang / author
         yfiles = sorted(tdir.glob("*.yaml"))
         assert len(yfiles) == 114, f"{lang}/{author}: expected 114 files, found {len(yfiles)}"
         v_sum = 0
         mapped_v_sum = 0
-        cross_ref_re = re.compile(r"^\[[\d,\-\s]+ayet(?:ine|lerine)\s+baq\.\]$", re.I)
         for sid in range(1, 115):
             fname = str(core_specs[sid]["file"])
             yp = tdir / fname
             assert yp.exists(), f"Missing {yp}"
-            tsid, _, tvlist = parse_yaml_verses_and_cids(yp, is_core=False)
+            tsid, tvlist = read_translation_yaml(yp)
             assert tsid == sid, f"{yp}: surah_id {tsid} != {sid}"
             if _pyyaml is not None:
                 loader = getattr(_pyyaml, "CSafeLoader", _pyyaml.SafeLoader)
@@ -187,13 +161,16 @@ def main() -> int:
                                 pseg["text"],
                                 f"{lang}/{author}/{fname}:{pv.get('verse')} segment",
                             )
-            vnums = [v[0] for v in tvlist]
+            vnums = [int(v["verse"]) for v in tvlist]
             exp_tot = int(core_specs[sid]["total"])
             assert vnums == list(range(1, exp_tot + 1)), f"{lang}/{author}/{fname}: expected 1..{exp_tot}, got len={len(vnums)}"
             v_sum += len(vnums)
 
             core_cid_map = core_specs[sid]["cids"]
-            for vnum, vtxt, cids in tvlist:
+            for v_entry in tvlist:
+                vnum = int(v_entry["verse"])
+                vtxt = " ".join(str(s["text"]) for s in v_entry["segments"]).strip()
+                cids = [int(s["cid"]) for s in v_entry["segments"]]
                 assert vtxt, f"Empty verse text in {lang}/{author}/{fname}:{vnum}"
                 for c in cids:
                     if c != 0 and c not in core_cid_map[vnum]:
@@ -201,7 +178,7 @@ def main() -> int:
                 if any(c != 0 for c in cids):
                     mapped_v_sum += 1
                 else:
-                    assert lang == "crh" and cross_ref_re.match(vtxt.strip()), (
+                    assert lang == "crh" and CROSS_REF_RE.match(vtxt.strip()), (
                         f"Unmapped content verse in {lang}/{author}/{fname}:{vnum}: {vtxt[:80]!r}"
                     )
                 if lang == "crh":
@@ -212,30 +189,30 @@ def main() -> int:
         print(f"  ✅ Translation [{lang}/{author}]: 114/114 Surahs, {mapped_v_sum}/{v_sum} content verses mapped to valid CIDs.")
 
     # Check 114-An-Nas.yaml has zero appendix bleed
-    nas_lines = (REPO_ROOT / "src/data/translations/crh/dizen-qurtnezir/114-An-Nas.yaml").read_text(encoding="utf-8").splitlines()
+    nas_lines = (TRANSLATIONS_ROOT / "crh" / "dizen-qurtnezir" / "114-An-Nas.yaml").read_text(encoding="utf-8").splitlines()
     assert len(nas_lines) <= 60, f"Appendix bleed detected in 114-An-Nas.yaml ({len(nas_lines)} lines)"
 
     # 3. Validate Canonical CRH Markdown Editions & Glossary
-    lat_md = (REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir-lat.md").read_text(encoding="utf-8")
-    cyr_md = (REPO_ROOT / "translations" / "quran-crh-dizen-qurtnezir.md").read_text(encoding="utf-8")
+    lat_md = LAT_MD_PATH.read_text(encoding="utf-8")
+    cyr_md = CYR_MD_PATH.read_text(encoding="utf-8")
     assert not CYRILLIC_RE.search(lat_md), "Cyrillic character leaked into translations/quran-crh-dizen-qurtnezir-lat.md!"
     # Check Cyrillic MD verses (between `# 1.` and `# Къыйын`) have zero ASCII Latin homoglyphs
     cyr_surah_section = cyr_md.split("# 1. ")[1].split("# Къыйын анълашылгъан")[0]
     assert not ASCII_LATIN_RE.search(cyr_surah_section), "ASCII Latin homoglyph leaked into Cyrillic Markdown surah text!"
 
-    glossary_data = json.loads((REPO_ROOT / "src/data/glossary/crh-quranic-glossary.json").read_text(encoding="utf-8"))
+    glossary_data = read_json(GLOSSARY_PATH)
     assert glossary_data["entry_count"] >= 490 and len(glossary_data["entries"]) == glossary_data["entry_count"]
     for ge in glossary_data["entries"]:
         assert not CYRILLIC_RE.search(ge["term_latn"]), f"Cyrillic in glossary term_latn: {ge['term_latn']}"
         assert not CYRILLIC_RE.search(ge["definition_latn"]), f"Cyrillic in glossary definition_latn: {ge['definition_latn']}"
 
-    merged_data = json.loads((REPO_ROOT / "src/data/translations/crh/dizen-qurtnezir-merged-ranges.json").read_text(encoding="utf-8"))
+    merged_data = read_json(MERGED_META_PATH)
     assert merged_data["merged_ranges_count"] == 325 and len(merged_data["surah_metadata"]) == 114
     print(f"  ✅ Canonical CRH Markdown (Latn & Cyrl), 325 merged ranges, and {glossary_data['entry_count']}-entry Glossary verified.")
 
     # 4. Validate QUL / Quran.com Exports (JSON + SQLite roundtrip)
-    qul_dir = REPO_ROOT / "exports" / "quran-com"
-    lang_meta = json.loads((qul_dir / "metadata" / "language-crh.json").read_text(encoding="utf-8"))
+    qul_dir = EXPORTS_DIR
+    lang_meta = read_json(qul_dir / "metadata" / "language-crh.json")
     assert lang_meta["iso_code"] == "crh" and len(lang_meta["resources"]) == 2
 
     for ch_file, is_cyrl in (("chapters-crh-latn.json", False), ("chapters-crh-cyrl.json", True)):

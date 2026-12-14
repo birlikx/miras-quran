@@ -222,10 +222,7 @@ PAREN_SURGICAL_PATCHES: dict[tuple[int, str], list[tuple[str, str]]] = {
     (7, "143"): [("зан эткен эди.", "зан эткен эди).")],
     (7, "172"): [("чешит фикирлер бар.", "чешит фикирлер бар).")],
     (8, "40"): [("Эгер (имандан юзь чевирселер,", "Эгер (имандан) юзь чевирселер,")],
-    (9, "32"): [
-        ("агъызларынен (уфлеп,", "агъызларынен (уфлеп),"),
-        ("«Аллаһнынъ ныры»", "«Аллаһнынъ нуры»"),
-    ],
+    (9, "32"): [("агъызларынен (уфлеп,", "агъызларынен (уфлеп),")],
     (9, "70"): [("Луут Пейгъамбернинъ къавмыдыр.", "Луут Пейгъамбернинъ къавмыдыр).")],
     (9, "102"): [("(сеферден къайткъандан сонъ,", "(сеферден къайткъандан сонъ),")],
     (10, "20"): [("истесе, кечиктирир.", "истесе, кечиктирир).")],
@@ -382,6 +379,12 @@ def check_balanced_parens(text: str) -> tuple[int, bool]:
 # ---------------------------------------------------------------------------
 
 CYR_VOWELS = set("аэыиоуяеёюАЭЫИОУЯЕЁЮ")
+
+CYR_SINGLE_CONSONANTS: dict[str, str] = {
+    "б": "b", "в": "v", "г": "g", "д": "d", "ж": "j", "з": "z", "й": "y",
+    "к": "k", "л": "l", "м": "m", "н": "n", "п": "p", "р": "r", "с": "s",
+    "т": "t", "ф": "f", "х": "h", "һ": "h", "ч": "ç", "ш": "ş",
+}
 
 FRONT_YO_PREFIXES = ("ёнел", "ёнет", "ёрюнг")
 
@@ -703,46 +706,11 @@ def _transliterate_cyr_word(word: str) -> str:
                 out.append(_match_digraph_case(ch, word, "ya", "Ya", "YA"))
 
         # 3. Consonants & signs
-        elif lch == "б":
-            out.append("B" if ch.isupper() else "b")
-        elif lch == "в":
-            out.append("V" if ch.isupper() else "v")
-        elif lch == "г":
-            out.append("G" if ch.isupper() else "g")
-        elif lch == "д":
-            out.append("D" if ch.isupper() else "d")
-        elif lch == "ж":
-            out.append("J" if ch.isupper() else "j")
-        elif lch == "з":
-            out.append("Z" if ch.isupper() else "z")
-        elif lch == "й":
-            out.append("Y" if ch.isupper() else "y")
-        elif lch == "к":
-            out.append("K" if ch.isupper() else "k")
-        elif lch == "л":
-            out.append("L" if ch.isupper() else "l")
-        elif lch == "м":
-            out.append("M" if ch.isupper() else "m")
-        elif lch == "н":
-            out.append("N" if ch.isupper() else "n")
-        elif lch == "п":
-            out.append("P" if ch.isupper() else "p")
-        elif lch == "р":
-            out.append("R" if ch.isupper() else "r")
-        elif lch == "с":
-            out.append("S" if ch.isupper() else "s")
-        elif lch == "т":
-            out.append("T" if ch.isupper() else "t")
-        elif lch == "ф":
-            out.append("F" if ch.isupper() else "f")
-        elif lch in ("х", "һ"):
-            out.append("H" if ch.isupper() else "h")
+        elif lch in CYR_SINGLE_CONSONANTS:
+            mapped = CYR_SINGLE_CONSONANTS[lch]
+            out.append(mapped.upper() if ch.isupper() else mapped)
         elif lch == "ц":
             out.append(_match_digraph_case(ch, word, "ts", "Ts", "TS"))
-        elif lch == "ч":
-            out.append("Ç" if ch.isupper() else "ç")
-        elif lch == "ш":
-            out.append("Ş" if ch.isupper() else "ş")
         elif lch == "щ":
             out.append(_match_digraph_case(ch, word, "şç", "Şç", "ŞÇ"))
         elif lch == "ъ":

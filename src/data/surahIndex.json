@@ -1,0 +1,914 @@
+[
+  {
+    "id": 1,
+    "title": "Al-Fatihah",
+    "english": "The Opener",
+    "type": "Makkah",
+    "verses": 7,
+    "file": "001-Al-Fatiha.yaml"
+  },
+  {
+    "id": 2,
+    "title": "Al-Baqarah",
+    "english": "The Cow",
+    "type": "Madinah",
+    "verses": 286,
+    "file": "002-Al-Baqarah.yaml"
+  },
+  {
+    "id": 3,
+    "title": "Ali Imran",
+    "english": "Family of Imran",
+    "type": "Madinah",
+    "verses": 200,
+    "file": "003-Ali-'Imran.yaml"
+  },
+  {
+    "id": 4,
+    "title": "An-Nisa",
+    "english": "The Women",
+    "type": "Madinah",
+    "verses": 176,
+    "file": "004-An-Nisa.yaml"
+  },
+  {
+    "id": 5,
+    "title": "Al-Maidah",
+    "english": "The Table Spread",
+    "type": "Madinah",
+    "verses": 120,
+    "file": "005-Al-Ma'idah.yaml"
+  },
+  {
+    "id": 6,
+    "title": "Al-Anam",
+    "english": "The Cattle",
+    "type": "Makkah",
+    "verses": 165,
+    "file": "006-Al-An'am.yaml"
+  },
+  {
+    "id": 7,
+    "title": "Al-Araf",
+    "english": "The Heights",
+    "type": "Makkah",
+    "verses": 206,
+    "file": "007-Al-A'raf.yaml"
+  },
+  {
+    "id": 8,
+    "title": "Al-Anfal",
+    "english": "The Spoils of War",
+    "type": "Madinah",
+    "verses": 75,
+    "file": "008-Al-Anfal.yaml"
+  },
+  {
+    "id": 9,
+    "title": "At-Tawbah",
+    "english": "The Repentance",
+    "type": "Madinah",
+    "verses": 129,
+    "file": "009-At-Tawbah.yaml"
+  },
+  {
+    "id": 10,
+    "title": "Yunus",
+    "english": "Jonah",
+    "type": "Makkah",
+    "verses": 109,
+    "file": "010-Yunus.yaml"
+  },
+  {
+    "id": 11,
+    "title": "Hud",
+    "english": "Hud",
+    "type": "Makkah",
+    "verses": 123,
+    "file": "011-Hud.yaml"
+  },
+  {
+    "id": 12,
+    "title": "Yusuf",
+    "english": "Joseph",
+    "type": "Makkah",
+    "verses": 111,
+    "file": "012-Yusuf.yaml"
+  },
+  {
+    "id": 13,
+    "title": "Ar-Rad",
+    "english": "The Thunder",
+    "type": "Madinah",
+    "verses": 43,
+    "file": "013-Ar-Ra'd.yaml"
+  },
+  {
+    "id": 14,
+    "title": "Ibrahim",
+    "english": "Abraham",
+    "type": "Makkah",
+    "verses": 52,
+    "file": "014-Ibrahim.yaml"
+  },
+  {
+    "id": 15,
+    "title": "Al-Hijr",
+    "english": "The Rocky Tract",
+    "type": "Makkah",
+    "verses": 99,
+    "file": "015-Al-Hijr.yaml"
+  },
+  {
+    "id": 16,
+    "title": "An-Nahl",
+    "english": "The Bee",
+    "type": "Makkah",
+    "verses": 128,
+    "file": "016-An-Nahl.yaml"
+  },
+  {
+    "id": 17,
+    "title": "Al-Isra",
+    "english": "The Night Journey",
+    "type": "Makkah",
+    "verses": 111,
+    "file": "017-Al-Isra.yaml"
+  },
+  {
+    "id": 18,
+    "title": "Al-Kahf",
+    "english": "The Cave",
+    "type": "Makkah",
+    "verses": 110,
+    "file": "018-Al-Kahf.yaml"
+  },
+  {
+    "id": 19,
+    "title": "Maryam",
+    "english": "Mary",
+    "type": "Makkah",
+    "verses": 98,
+    "file": "019-Maryam.yaml"
+  },
+  {
+    "id": 20,
+    "title": "Taha",
+    "english": "Ta-Ha",
+    "type": "Makkah",
+    "verses": 135,
+    "file": "020-Taha.yaml"
+  },
+  {
+    "id": 21,
+    "title": "Al-Anbya",
+    "english": "The Prophets",
+    "type": "Makkah",
+    "verses": 112,
+    "file": "021-Al-Anbya.yaml"
+  },
+  {
+    "id": 22,
+    "title": "Al-Hajj",
+    "english": "The Pilgrimage",
+    "type": "Madinah",
+    "verses": 78,
+    "file": "022-Al-Hajj.yaml"
+  },
+  {
+    "id": 23,
+    "title": "Al-Muminun",
+    "english": "The Believers",
+    "type": "Makkah",
+    "verses": 118,
+    "file": "023-Al-Mu'minun.yaml"
+  },
+  {
+    "id": 24,
+    "title": "An-Nur",
+    "english": "The Light",
+    "type": "Madinah",
+    "verses": 64,
+    "file": "024-An-Nur.yaml"
+  },
+  {
+    "id": 25,
+    "title": "Al-Furqan",
+    "english": "The Criterion",
+    "type": "Makkah",
+    "verses": 77,
+    "file": "025-Al-Furqan.yaml"
+  },
+  {
+    "id": 26,
+    "title": "Ash-Shuara",
+    "english": "The Poets",
+    "type": "Makkah",
+    "verses": 227,
+    "file": "026-Ash-Shu'ara.yaml"
+  },
+  {
+    "id": 27,
+    "title": "An-Naml",
+    "english": "The Ant",
+    "type": "Makkah",
+    "verses": 93,
+    "file": "027-An-Naml.yaml"
+  },
+  {
+    "id": 28,
+    "title": "Al-Qasas",
+    "english": "The Stories",
+    "type": "Makkah",
+    "verses": 88,
+    "file": "028-Al-Qasas.yaml"
+  },
+  {
+    "id": 29,
+    "title": "Al-Ankabut",
+    "english": "The Spider",
+    "type": "Makkah",
+    "verses": 69,
+    "file": "029-Al-'Ankabut.yaml"
+  },
+  {
+    "id": 30,
+    "title": "Ar-Rum",
+    "english": "The Romans",
+    "type": "Makkah",
+    "verses": 60,
+    "file": "030-Ar-Rum.yaml"
+  },
+  {
+    "id": 31,
+    "title": "Luqman",
+    "english": "Luqman",
+    "type": "Makkah",
+    "verses": 34,
+    "file": "031-Luqman.yaml"
+  },
+  {
+    "id": 32,
+    "title": "As-Sajdah",
+    "english": "The Prostration",
+    "type": "Makkah",
+    "verses": 30,
+    "file": "032-As-Sajdah.yaml"
+  },
+  {
+    "id": 33,
+    "title": "Al-Ahzab",
+    "english": "The Combined Forces",
+    "type": "Madinah",
+    "verses": 73,
+    "file": "033-Al-Ahzab.yaml"
+  },
+  {
+    "id": 34,
+    "title": "Saba",
+    "english": "Sheba",
+    "type": "Makkah",
+    "verses": 54,
+    "file": "034-Saba.yaml"
+  },
+  {
+    "id": 35,
+    "title": "Fatir",
+    "english": "Originator",
+    "type": "Makkah",
+    "verses": 45,
+    "file": "035-Fatir.yaml"
+  },
+  {
+    "id": 36,
+    "title": "Ya-Sin",
+    "english": "Ya Sin",
+    "type": "Makkah",
+    "verses": 83,
+    "file": "036-Ya-Sin.yaml"
+  },
+  {
+    "id": 37,
+    "title": "As-Saffat",
+    "english": "Those who set the Ranks",
+    "type": "Makkah",
+    "verses": 182,
+    "file": "037-As-Saffat.yaml"
+  },
+  {
+    "id": 38,
+    "title": "Sad",
+    "english": "The Letter",
+    "type": "Makkah",
+    "verses": 88,
+    "file": "038-Sad.yaml"
+  },
+  {
+    "id": 39,
+    "title": "Az-Zumar",
+    "english": "The Troops",
+    "type": "Makkah",
+    "verses": 75,
+    "file": "039-Az-Zumar.yaml"
+  },
+  {
+    "id": 40,
+    "title": "Ghafir",
+    "english": "The Forgiver",
+    "type": "Makkah",
+    "verses": 85,
+    "file": "040-Ghafir.yaml"
+  },
+  {
+    "id": 41,
+    "title": "Fussilat",
+    "english": "Explained in Detail",
+    "type": "Makkah",
+    "verses": 54,
+    "file": "041-Fussilat.yaml"
+  },
+  {
+    "id": 42,
+    "title": "Ash-Shuraa",
+    "english": "The Consultation",
+    "type": "Makkah",
+    "verses": 53,
+    "file": "042-Ash-Shuraa.yaml"
+  },
+  {
+    "id": 43,
+    "title": "Az-Zukhruf",
+    "english": "The Ornaments of Gold",
+    "type": "Makkah",
+    "verses": 89,
+    "file": "043-Az-Zukhruf.yaml"
+  },
+  {
+    "id": 44,
+    "title": "Ad-Dukhan",
+    "english": "The Smoke",
+    "type": "Makkah",
+    "verses": 59,
+    "file": "044-Ad-Dukhan.yaml"
+  },
+  {
+    "id": 45,
+    "title": "Al-Jathiyah",
+    "english": "The Crouching",
+    "type": "Makkah",
+    "verses": 37,
+    "file": "045-Al-Jathiyah.yaml"
+  },
+  {
+    "id": 46,
+    "title": "Al-Ahqaf",
+    "english": "The Wind-Curved Sandhills",
+    "type": "Makkah",
+    "verses": 35,
+    "file": "046-Al-Ahqaf.yaml"
+  },
+  {
+    "id": 47,
+    "title": "Muhammad",
+    "english": "Muhammad",
+    "type": "Madinah",
+    "verses": 38,
+    "file": "047-Muhammad.yaml"
+  },
+  {
+    "id": 48,
+    "title": "Al-Fath",
+    "english": "The Victory",
+    "type": "Madinah",
+    "verses": 29,
+    "file": "048-Al-Fath.yaml"
+  },
+  {
+    "id": 49,
+    "title": "Al-Hujurat",
+    "english": "The Rooms",
+    "type": "Madinah",
+    "verses": 18,
+    "file": "049-Al-Hujurat.yaml"
+  },
+  {
+    "id": 50,
+    "title": "Qaf",
+    "english": "The Letter",
+    "type": "Makkah",
+    "verses": 45,
+    "file": "050-Qaf.yaml"
+  },
+  {
+    "id": 51,
+    "title": "Adh-Dhariyat",
+    "english": "The Winnowing Winds",
+    "type": "Makkah",
+    "verses": 60,
+    "file": "051-Adh-Dhariyat.yaml"
+  },
+  {
+    "id": 52,
+    "title": "At-Tur",
+    "english": "The Mount",
+    "type": "Makkah",
+    "verses": 49,
+    "file": "052-At-Tur.yaml"
+  },
+  {
+    "id": 53,
+    "title": "An-Najm",
+    "english": "The Star",
+    "type": "Makkah",
+    "verses": 62,
+    "file": "053-An-Najm.yaml"
+  },
+  {
+    "id": 54,
+    "title": "Al-Qamar",
+    "english": "The Moon",
+    "type": "Makkah",
+    "verses": 55,
+    "file": "054-Al-Qamar.yaml"
+  },
+  {
+    "id": 55,
+    "title": "Ar-Rahman",
+    "english": "The Beneficent",
+    "type": "Madinah",
+    "verses": 78,
+    "file": "055-Ar-Rahman.yaml"
+  },
+  {
+    "id": 56,
+    "title": "Al-Waqiah",
+    "english": "The Inevitable",
+    "type": "Makkah",
+    "verses": 96,
+    "file": "056-Al-Waqi'ah.yaml"
+  },
+  {
+    "id": 57,
+    "title": "Al-Hadid",
+    "english": "The Iron",
+    "type": "Madinah",
+    "verses": 29,
+    "file": "057-Al-Hadid.yaml"
+  },
+  {
+    "id": 58,
+    "title": "Al-Mujadila",
+    "english": "The Pleading Woman",
+    "type": "Madinah",
+    "verses": 22,
+    "file": "058-Al-Mujadila.yaml"
+  },
+  {
+    "id": 59,
+    "title": "Al-Hashr",
+    "english": "The Exile",
+    "type": "Madinah",
+    "verses": 24,
+    "file": "059-Al-Hashr.yaml"
+  },
+  {
+    "id": 60,
+    "title": "Al-Mumtahanah",
+    "english": "She that is to be examined",
+    "type": "Madinah",
+    "verses": 13,
+    "file": "060-Al-Mumtahanah.yaml"
+  },
+  {
+    "id": 61,
+    "title": "As-Saf",
+    "english": "The Ranks",
+    "type": "Madinah",
+    "verses": 14,
+    "file": "061-As-Saf.yaml"
+  },
+  {
+    "id": 62,
+    "title": "Al-Jumuah",
+    "english": "The Congregation, Friday",
+    "type": "Madinah",
+    "verses": 11,
+    "file": "062-Al-Jumu'ah.yaml"
+  },
+  {
+    "id": 63,
+    "title": "Al-Munafiqun",
+    "english": "The Hypocrites",
+    "type": "Madinah",
+    "verses": 11,
+    "file": "063-Al-Munafiqun.yaml"
+  },
+  {
+    "id": 64,
+    "title": "At-Taghabun",
+    "english": "The Mutual Disillusion",
+    "type": "Madinah",
+    "verses": 18,
+    "file": "064-At-Taghabun.yaml"
+  },
+  {
+    "id": 65,
+    "title": "At-Talaq",
+    "english": "The Divorce",
+    "type": "Madinah",
+    "verses": 12,
+    "file": "065-At-Talaq.yaml"
+  },
+  {
+    "id": 66,
+    "title": "At-Tahrim",
+    "english": "The Prohibition",
+    "type": "Madinah",
+    "verses": 12,
+    "file": "066-At-Tahrim.yaml"
+  },
+  {
+    "id": 67,
+    "title": "Al-Mulk",
+    "english": "The Sovereignty",
+    "type": "Makkah",
+    "verses": 30,
+    "file": "067-Al-Mulk.yaml"
+  },
+  {
+    "id": 68,
+    "title": "Al-Qalam",
+    "english": "The Pen",
+    "type": "Makkah",
+    "verses": 52,
+    "file": "068-Al-Qalam.yaml"
+  },
+  {
+    "id": 69,
+    "title": "Al-Haqqah",
+    "english": "The Reality",
+    "type": "Makkah",
+    "verses": 52,
+    "file": "069-Al-Haqqah.yaml"
+  },
+  {
+    "id": 70,
+    "title": "Al-Maarij",
+    "english": "The Ascending Stairways",
+    "type": "Makkah",
+    "verses": 44,
+    "file": "070-Al-Ma'arij.yaml"
+  },
+  {
+    "id": 71,
+    "title": "Nuh",
+    "english": "Noah",
+    "type": "Makkah",
+    "verses": 28,
+    "file": "071-Nuh.yaml"
+  },
+  {
+    "id": 72,
+    "title": "Al-Jinn",
+    "english": "The Jinn",
+    "type": "Makkah",
+    "verses": 28,
+    "file": "072-Al-Jinn.yaml"
+  },
+  {
+    "id": 73,
+    "title": "Al-Muzzammil",
+    "english": "The Enshrouded One",
+    "type": "Makkah",
+    "verses": 20,
+    "file": "073-Al-Muzzammil.yaml"
+  },
+  {
+    "id": 74,
+    "title": "Al-Muddaththir",
+    "english": "The Cloaked One",
+    "type": "Makkah",
+    "verses": 56,
+    "file": "074-Al-Muddaththir.yaml"
+  },
+  {
+    "id": 75,
+    "title": "Al-Qiyamah",
+    "english": "The Resurrection",
+    "type": "Makkah",
+    "verses": 40,
+    "file": "075-Al-Qiyamah.yaml"
+  },
+  {
+    "id": 76,
+    "title": "Al-Insan",
+    "english": "The Man",
+    "type": "Madinah",
+    "verses": 31,
+    "file": "076-Al-Insan.yaml"
+  },
+  {
+    "id": 77,
+    "title": "Al-Mursalat",
+    "english": "The Emissaries",
+    "type": "Makkah",
+    "verses": 50,
+    "file": "077-Al-Mursalat.yaml"
+  },
+  {
+    "id": 78,
+    "title": "An-Naba",
+    "english": "The Tidings",
+    "type": "Makkah",
+    "verses": 40,
+    "file": "078-An-Naba.yaml"
+  },
+  {
+    "id": 79,
+    "title": "An-Naziat",
+    "english": "Those who drag forth",
+    "type": "Makkah",
+    "verses": 46,
+    "file": "079-An-Nazi'at.yaml"
+  },
+  {
+    "id": 80,
+    "title": "Abasa",
+    "english": "He Frowned",
+    "type": "Makkah",
+    "verses": 42,
+    "file": "080-'Abasa.yaml"
+  },
+  {
+    "id": 81,
+    "title": "At-Takwir",
+    "english": "The Overthrowing",
+    "type": "Makkah",
+    "verses": 29,
+    "file": "081-At-Takwir.yaml"
+  },
+  {
+    "id": 82,
+    "title": "Al-Infitar",
+    "english": "The Cleaving",
+    "type": "Makkah",
+    "verses": 19,
+    "file": "082-Al-Infitar.yaml"
+  },
+  {
+    "id": 83,
+    "title": "Al-Mutaffifin",
+    "english": "The Defrauding",
+    "type": "Makkah",
+    "verses": 36,
+    "file": "083-Al-Mutaffifin.yaml"
+  },
+  {
+    "id": 84,
+    "title": "Al-Inshiqaq",
+    "english": "The Sundering",
+    "type": "Makkah",
+    "verses": 25,
+    "file": "084-Al-Inshiqaq.yaml"
+  },
+  {
+    "id": 85,
+    "title": "Al-Buruj",
+    "english": "The Mansions of the Stars",
+    "type": "Makkah",
+    "verses": 22,
+    "file": "085-Al-Buruj.yaml"
+  },
+  {
+    "id": 86,
+    "title": "At-Tariq",
+    "english": "The Nightcommer",
+    "type": "Makkah",
+    "verses": 17,
+    "file": "086-At-Tariq.yaml"
+  },
+  {
+    "id": 87,
+    "title": "Al-Ala",
+    "english": "The Most High",
+    "type": "Makkah",
+    "verses": 19,
+    "file": "087-Al-A'la.yaml"
+  },
+  {
+    "id": 88,
+    "title": "Al-Ghashiyah",
+    "english": "The Overwhelming",
+    "type": "Makkah",
+    "verses": 26,
+    "file": "088-Al-Ghashiyah.yaml"
+  },
+  {
+    "id": 89,
+    "title": "Al-Fajr",
+    "english": "The Dawn",
+    "type": "Makkah",
+    "verses": 30,
+    "file": "089-Al-Fajr.yaml"
+  },
+  {
+    "id": 90,
+    "title": "Al-Balad",
+    "english": "The City",
+    "type": "Makkah",
+    "verses": 20,
+    "file": "090-Al-Balad.yaml"
+  },
+  {
+    "id": 91,
+    "title": "Ash-Shams",
+    "english": "The Sun",
+    "type": "Makkah",
+    "verses": 15,
+    "file": "091-Ash-Shams.yaml"
+  },
+  {
+    "id": 92,
+    "title": "Al-Layl",
+    "english": "The Night",
+    "type": "Makkah",
+    "verses": 21,
+    "file": "092-Al-Layl.yaml"
+  },
+  {
+    "id": 93,
+    "title": "Ad-Duhaa",
+    "english": "The Morning Hours",
+    "type": "Makkah",
+    "verses": 11,
+    "file": "093-Ad-Duhaa.yaml"
+  },
+  {
+    "id": 94,
+    "title": "Ash-Sharh",
+    "english": "The Relief",
+    "type": "Makkah",
+    "verses": 8,
+    "file": "094-Ash-Sharh.yaml"
+  },
+  {
+    "id": 95,
+    "title": "At-Tin",
+    "english": "The Fig",
+    "type": "Makkah",
+    "verses": 8,
+    "file": "095-At-Tin.yaml"
+  },
+  {
+    "id": 96,
+    "title": "Al-Alaq",
+    "english": "The Clot",
+    "type": "Makkah",
+    "verses": 19,
+    "file": "096-Al-'Alaq.yaml"
+  },
+  {
+    "id": 97,
+    "title": "Al-Qadr",
+    "english": "The Power",
+    "type": "Makkah",
+    "verses": 5,
+    "file": "097-Al-Qadr.yaml"
+  },
+  {
+    "id": 98,
+    "title": "Al-Bayyinah",
+    "english": "The Clear Proof",
+    "type": "Madinah",
+    "verses": 8,
+    "file": "098-Al-Bayyinah.yaml"
+  },
+  {
+    "id": 99,
+    "title": "Az-Zalzalah",
+    "english": "The Earthquake",
+    "type": "Madinah",
+    "verses": 8,
+    "file": "099-Az-Zalzalah.yaml"
+  },
+  {
+    "id": 100,
+    "title": "Al-Adiyat",
+    "english": "The Courser",
+    "type": "Makkah",
+    "verses": 11,
+    "file": "100-Al-'Adiyat.yaml"
+  },
+  {
+    "id": 101,
+    "title": "Al-Qariah",
+    "english": "The Calamity",
+    "type": "Makkah",
+    "verses": 11,
+    "file": "101-Al-Qari'ah.yaml"
+  },
+  {
+    "id": 102,
+    "title": "At-Takathur",
+    "english": "The Rivalry in world increase",
+    "type": "Makkah",
+    "verses": 8,
+    "file": "102-At-Takathur.yaml"
+  },
+  {
+    "id": 103,
+    "title": "Al-Asr",
+    "english": "The Declining Day",
+    "type": "Makkah",
+    "verses": 3,
+    "file": "103-Al-'Asr.yaml"
+  },
+  {
+    "id": 104,
+    "title": "Al-Humazah",
+    "english": "The Traducer",
+    "type": "Makkah",
+    "verses": 9,
+    "file": "104-Al-Humazah.yaml"
+  },
+  {
+    "id": 105,
+    "title": "Al-Fil",
+    "english": "The Elephant",
+    "type": "Makkah",
+    "verses": 5,
+    "file": "105-Al-Fil.yaml"
+  },
+  {
+    "id": 106,
+    "title": "Quraysh",
+    "english": "Quraysh",
+    "type": "Makkah",
+    "verses": 4,
+    "file": "106-Quraysh.yaml"
+  },
+  {
+    "id": 107,
+    "title": "Al-Maun",
+    "english": "The Small kindnesses",
+    "type": "Makkah",
+    "verses": 7,
+    "file": "107-Al-Ma'un.yaml"
+  },
+  {
+    "id": 108,
+    "title": "Al-Kawthar",
+    "english": "The Abundance",
+    "type": "Makkah",
+    "verses": 3,
+    "file": "108-Al-Kawthar.yaml"
+  },
+  {
+    "id": 109,
+    "title": "Al-Kafirun",
+    "english": "The Disbelievers",
+    "type": "Makkah",
+    "verses": 6,
+    "file": "109-Al-Kafirun.yaml"
+  },
+  {
+    "id": 110,
+    "title": "An-Nasr",
+    "english": "The Divine Support",
+    "type": "Madinah",
+    "verses": 3,
+    "file": "110-An-Nasr.yaml"
+  },
+  {
+    "id": 111,
+    "title": "Al-Masad",
+    "english": "The Palm Fiber",
+    "type": "Makkah",
+    "verses": 5,
+    "file": "111-Al-Masad.yaml"
+  },
+  {
+    "id": 112,
+    "title": "Al-Ikhlas",
+    "english": "The Sincerity",
+    "type": "Makkah",
+    "verses": 4,
+    "file": "112-Al-Ikhlas.yaml"
+  },
+  {
+    "id": 113,
+    "title": "Al-Falaq",
+    "english": "The Daybreak",
+    "type": "Makkah",
+    "verses": 5,
+    "file": "113-Al-Falaq.yaml"
+  },
+  {
+    "id": 114,
+    "title": "An-Nas",
+    "english": "Mankind",
+    "type": "Makkah",
+    "verses": 6,
+    "file": "114-An-Nas.yaml"
+  }
+]

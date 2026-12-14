@@ -1,56 +1,82 @@
-import os
-import json
+#!/usr/bin/env python3
+"""Generate frontend data index files from src/data/{core,translations}:
 
-TRANSLATIONS_DIR = "src/data/translations"
-OUTPUT_FILE = "src/data/translationAvailability.json"
+  - src/data/translationAvailability.json (surah_id -> sorted list of "lang-author")
+  - src/data/surahIndex.json (114-surah metadata index for lazy-loading core YAMLs)
+"""
 
-def main():
-    availability = {} # surah_id (str) -> list of "lang-author"
-    
-    # Initialize for all 114 surahs to ensure no undefined keys
-    for i in range(1, 115):
-        availability[str(i)] = []
+from __future__ import annotations
 
-    if not os.path.exists(TRANSLATIONS_DIR):
-        print(f"Directory {TRANSLATIONS_DIR} does not exist.")
-        return
+import sys
+from pathlib import Path
 
-    # Iterate languages
-    for lang in os.listdir(TRANSLATIONS_DIR):
-        lang_path = os.path.join(TRANSLATIONS_DIR, lang)
-        if not os.path.isdir(lang_path):
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from common import (
+    AVAILABILITY_PATH,
+    SURAH_INDEX_PATH,
+    TRANSLATIONS_ROOT,
+    load_core_metadata,
+    write_json,
+)
+
+
+def build_translation_availability() -> dict[str, list[str]]:
+    availability: dict[str, list[str]] = {str(i): [] for i in range(1, 115)}
+
+    if not TRANSLATIONS_ROOT.exists():
+        print(f"Directory {TRANSLATIONS_ROOT} does not exist.")
+        return availability
+
+    for lang_dir in sorted(TRANSLATIONS_ROOT.iterdir()):
+        if not lang_dir.is_dir():
             continue
-            
-        # Iterate authors
-        for author in os.listdir(lang_path):
-            author_path = os.path.join(lang_path, author)
-            if not os.path.isdir(author_path):
+        for author_dir in sorted(lang_dir.iterdir()):
+            if not author_dir.is_dir():
                 continue
-                
-            # Iterate files
-            for filename in os.listdir(author_path):
-                if filename.endswith(".yaml"):
-                    try:
-                        # filename format: 001-Subject.yaml
-                        surah_id_str = filename.split('-')[0]
-                        surah_id = str(int(surah_id_str)) # remove leading zeros
-                        
-                        key = f"{lang}-{author}"
-                        
-                        if surah_id in availability:
-                            if key not in availability[surah_id]:
-                                availability[surah_id].append(key)
-                        else:
-                            # Should have been initialized but just in case
-                            availability[surah_id] = [key]
-                            
-                    except ValueError:
-                        print(f"Skipping invalid filename: {filename}")
+            key = f"{lang_dir.name}-{author_dir.name}"
+            for yaml_file in sorted(author_dir.glob("*.yaml")):
+                try:
+                    surah_id = str(int(yaml_file.name.split("-", 1)[0]))
+                except ValueError:
+                    print(f"Skipping invalid filename: {yaml_file.name}")
+                    continue
+                bucket = availability.setdefault(surah_id, [])
+                if key not in bucket:
+                    bucket.append(key)
 
-    with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
-        json.dump(availability, f, indent=2)
-    
-    print(f"Generated {OUTPUT_FILE}")
+    for bucket in availability.values():
+        bucket.sort()
+
+    return availability
+
+
+def build_surah_index() -> list[dict[str, object]]:
+    core_meta = load_core_metadata()
+    return [
+        {
+            "id": sid,
+            "title": core_meta[sid]["title"],
+            "english": core_meta[sid]["english"],
+            "type": core_meta[sid]["type"],
+            "verses": core_meta[sid]["verses_count"],
+            "file": core_meta[sid]["file"],
+        }
+        for sid in range(1, 115)
+    ]
+
+
+def main() -> None:
+    availability = build_translation_availability()
+    write_json(AVAILABILITY_PATH, availability)
+    print(f"Generated {AVAILABILITY_PATH}")
+
+    surah_index = build_surah_index()
+    write_json(SURAH_INDEX_PATH, surah_index)
+    print(f"Generated {SURAH_INDEX_PATH}")
+
 
 if __name__ == "__main__":
     main()
