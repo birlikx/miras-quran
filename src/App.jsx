@@ -69,6 +69,15 @@ function App() {
         };
     }, [activeSurahId, activeLanguages, selectedAuthors]);
 
+    const handleSurahChange = useCallback((surahId) => {
+        if (surahId === activeSurahId) return;
+
+        // Verse numbers repeat across surahs, and either loader can finish first.
+        setVerses([]);
+        setLoadedTranslations({});
+        setActiveSurahId(surahId);
+    }, [activeSurahId]);
+
     const toggleLanguage = useCallback((langCode) => {
         setActiveLanguages((prev) => {
             const next = new Set(prev);
@@ -114,7 +123,7 @@ function App() {
                     <SurahSelector
                         surahList={SURAH_LIST}
                         activeSurahId={activeSurahId}
-                        setActiveSurahId={setActiveSurahId}
+                        setActiveSurahId={handleSurahChange}
                     />
 
                     <Controls
